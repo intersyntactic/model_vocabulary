@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1
+
+- On `checked_json` ^0.5.0, which only adds to 0.4.0. No code changed.
+
 ## 0.5.0
 
 - **Breaking:** `ModelTurn` has a fifth case, `NamedToolsDefined`, so an
