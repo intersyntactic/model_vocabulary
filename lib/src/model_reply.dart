@@ -1,6 +1,7 @@
 import 'package:checked_json/checked_json.dart';
 
 import 'only_keys.dart';
+import 'plan_usage.dart';
 import 'tool_call.dart';
 
 /// What one model call spent. [input], [cacheRead] and [output] are what
@@ -73,7 +74,7 @@ final class ModelUsage {
 /// A closed set, so every reader says which it means: a cut-off reply isn't
 /// the model's full word, and a proposal of tools isn't its last.
 sealed class ModelReply {
-  const ModelReply({required this.text, this.usage});
+  const ModelReply({required this.text, this.usage, this.planUsage});
 
   /// The model's text: whole if [FinishedReply], only as far as the call
   /// got if [CutOffReply], what it said before its calls if
@@ -84,18 +85,26 @@ sealed class ModelReply {
   /// driver that can't, and for every reply recorded before usage existed.
   final ModelUsage? usage;
 
-  /// The reply's JSON. A finished reply with no usage is a bare string, as
-  /// every reply was before usage existed.
+  /// The latest plan state the provider reported with this reply; null
+  /// when it reported none, which a provider that reports only on a change
+  /// often does.
+  final PlanUsage? planUsage;
+
+  /// The reply's JSON. A finished reply with neither usage is a bare
+  /// string, as every reply was before usage existed. `planUsage` is left
+  /// out when null, so a reply without one encodes as it did before; a
+  /// reader older than it refuses a reply that carries one.
   ///
   /// A [ProposedToolCalls] nests under `proposedToolCalls`, with no `text`
   /// beside it: a reader built before it existed reads any object with a
   /// `text` as a finished reply, so it has to fail on this one instead.
   Object? toJson() => switch (this) {
-    FinishedReply(:final text, usage: null) => text,
-    FinishedReply(:final text, :final usage) ||
-    CutOffReply(:final text, :final usage) => {
+    FinishedReply(:final text, usage: null, planUsage: null) => text,
+    FinishedReply(:final text, :final usage, :final planUsage) ||
+    CutOffReply(:final text, :final usage, :final planUsage) => {
       'text': text,
       'usage': ?usage?.toJson(),
+      'planUsage': ?planUsage?.toJson(),
       if (this is CutOffReply) 'incomplete': true,
     },
     ProposedToolCalls(
@@ -103,6 +112,7 @@ sealed class ModelReply {
       :final calls,
       :final continuation,
       :final usage,
+      :final planUsage,
     ) =>
       {
         'proposedToolCalls': {
@@ -110,6 +120,7 @@ sealed class ModelReply {
           'calls': [for (final c in calls) c.toJson()],
           'continuation': ?continuation?.text,
           'usage': ?usage?.toJson(),
+          'planUsage': ?planUsage?.toJson(),
         },
       },
   };
@@ -122,42 +133,50 @@ sealed class ModelReply {
       final j = objectOnly(
         outer.raw('proposedToolCalls'),
         'proposed tool calls',
-        const {'text', 'calls', 'continuation', 'usage'},
+        const {'text', 'calls', 'continuation', 'usage', 'planUsage'},
       );
       return ProposedToolCalls(
         text: j.string('text'),
         calls: callsFromJson(j),
         continuation: continuationFromJson(j),
         usage: _usage(j),
+        planUsage: _planUsage(j),
       );
     }
     final j = objectOnly(json, 'a model reply', const {
       'text',
       'usage',
+      'planUsage',
       'incomplete',
     });
     final text = j.string('text');
     final usage = _usage(j);
+    final planUsage = _planUsage(j);
     return j.booleanOrNull('incomplete') ?? false
-        ? CutOffReply(text: text, usage: usage)
-        : FinishedReply(text: text, usage: usage);
+        ? CutOffReply(text: text, usage: usage, planUsage: planUsage)
+        : FinishedReply(text: text, usage: usage, planUsage: planUsage);
   }
 
   static ModelUsage? _usage(JsonObject j) => switch (j.raw('usage')) {
     null => null,
     final usage => ModelUsage.fromJson(usage),
   };
+
+  static PlanUsage? _planUsage(JsonObject j) => switch (j.raw('planUsage')) {
+    null => null,
+    final planUsage => PlanUsage.fromJson(planUsage),
+  };
 }
 
 /// The model was done: [text] is its whole reply.
 final class FinishedReply extends ModelReply {
-  const FinishedReply({required super.text, super.usage});
+  const FinishedReply({required super.text, super.usage, super.planUsage});
 }
 
 /// The call ran and spent tokens, but [text] ends before the model was
 /// done.
 final class CutOffReply extends ModelReply {
-  const CutOffReply({required super.text, super.usage});
+  const CutOffReply({required super.text, super.usage, super.planUsage});
 }
 
 /// The model stopped to have [calls] run, never none, and waits for their
@@ -168,6 +187,7 @@ final class ProposedToolCalls extends ModelReply {
     required List<ToolCall> calls,
     this.continuation,
     super.usage,
+    super.planUsage,
   }) : calls = nonEmptyCalls(calls);
 
   final List<ToolCall> calls;

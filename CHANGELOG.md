@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.2
+
+- `ModelReply.planUsage`: the latest plan state the provider reported with
+  a reply, as a `PlanUsage`: an overall `PlanStatus` and a `PlanWindow` for
+  each rolling window, named by its length and, for a limit narrower than
+  the plan's general one, a `PlanLimitName`, rather than by a provider's
+  name for it. Null when the provider reported none. A reply without one
+  encodes to exactly the bytes it did before; a reader older than 0.5.2
+  refuses a reply that carries one, so a driver fills it only once every
+  reader of its replies is on 0.5.2.
+
 ## 0.5.1
 
 - On `checked_json` ^0.5.0, which only adds to 0.4.0. No code changed.
