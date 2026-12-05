@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0
+
+- **Breaking:** on `is_outcome_vocabulary` ^0.2.0, whose `Outcome` is in
+  this package's API. No code changed. A dependent still on
+  `is_outcome_vocabulary` ^0.1.0 stays on 0.5.x.
+
 ## 0.5.2
 
 - `ModelReply.planUsage`: the latest plan state the provider reported with
