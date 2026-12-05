@@ -13,6 +13,7 @@ export 'src/model_reply.dart';
 export 'src/model_turn.dart';
 export 'src/names.dart';
 export 'src/offered_tool.dart';
+export 'src/plan_usage.dart';
 export 'src/stop_reason.dart';
 export 'src/tool_call.dart'
     show
