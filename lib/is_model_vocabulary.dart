@@ -24,3 +24,4 @@ export 'src/tool_call.dart'
         ToolCallId,
         ToolInput,
         WellFormedName;
+export 'src/tool_image.dart';

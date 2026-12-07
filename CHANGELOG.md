@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.6.1
+
+- `ToolRan.withImages`: a tool's answer can carry images, such as a
+  screenshot, as `ToolImage`s. A `ToolImage` is made only from bytes that
+  start with a PNG, JPEG, GIF or WebP signature, and its `ImageFormat` is
+  read from them, never passed in. On the wire each is canonical base64,
+  inside the request text, so the airlock's hash of that text covers it.
+- A result without images encodes to exactly the bytes it did before. A
+  reader older than 0.6.1 refuses a result that carries them, so a loop
+  sends images only once every reader of its requests is on 0.6.1.
+
 ## 0.6.0
 
 - **Breaking:** on `is_outcome_vocabulary` ^0.2.0, whose `Outcome` is in

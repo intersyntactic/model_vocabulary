@@ -1,0 +1,171 @@
+import 'dart:convert';
+
+import 'package:is_model_vocabulary/is_model_vocabulary.dart';
+import 'package:test/test.dart';
+
+void main() {
+  final png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3];
+  final jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 0, 0x10];
+  final gif = [...ascii.encode('GIF89a'), 1, 0];
+  final webp = [
+    ...ascii.encode('RIFF'),
+    4,
+    0,
+    0,
+    0,
+    ...ascii.encode('WEBP'),
+    ...ascii.encode('VP8 '),
+  ];
+
+  group('ToolImage', () {
+    test('reads its format from its bytes', () {
+      expect(ToolImage.fromBytes(png)!.format, ImageFormat.png);
+      expect(ToolImage.fromBytes(jpeg)!.format, ImageFormat.jpeg);
+      expect(ToolImage.fromBytes(gif)!.format, ImageFormat.gif);
+      expect(
+        ToolImage.fromBytes([...ascii.encode('GIF87a'), 0])!.format,
+        ImageFormat.gif,
+      );
+      expect(ToolImage.fromBytes(webp)!.format, ImageFormat.webp);
+      expect(ToolImage.fromBytes(png)!.format.mediaType, 'image/png');
+    });
+
+    test('is no image unless the bytes start with a known signature', () {
+      for (final bad in [
+        <int>[],
+        ascii.encode('<svg xmlns="http://www.w3.org/2000/svg"/>'),
+        png.sublist(0, 7),
+        [...ascii.encode('RIFF'), 4, 0, 0, 0, ...ascii.encode('WAVE')],
+        ascii.encode('RIFF'),
+        [0xFF, 0xD8, 0xFF, 300],
+        [0xFF, 0xD8, 0xFF, -1],
+      ]) {
+        expect(ToolImage.fromBytes(bad), isNull, reason: '$bad');
+      }
+    });
+
+    test('keeps its bytes, whatever later happens to the source', () {
+      final source = [...png];
+      final image = ToolImage.fromBytes(source)!;
+      source[8] = 99;
+      image.bytes[9] = 99;
+      expect(image.bytes, png);
+    });
+
+    test('read back from base64, reads its format from the bytes', () {
+      for (final (bytes, format) in [
+        (png, ImageFormat.png),
+        (jpeg, ImageFormat.jpeg),
+        (gif, ImageFormat.gif),
+        (webp, ImageFormat.webp),
+      ]) {
+        expect(ToolImage.fromBase64(base64.encode(bytes))!.format, format);
+      }
+    });
+
+    test('reads back only canonical base64', () {
+      final image = ToolImage.fromBytes(png)!;
+      final text = image.base64Text;
+      expect(ToolImage.fromBase64(text), image);
+      expect(ToolImage.fromBase64(text.replaceAll('=', '')), isNull);
+      expect(ToolImage.fromBase64('not base64!'), isNull);
+      expect(ToolImage.fromBase64(base64.encode(utf8.encode('hi'))), isNull);
+      // `+` and `/` spelled URL-safe decode to the same bytes in Dart.
+      final urlSafe = ToolImage.fromBytes([0xFF, 0xD8, 0xFF, 0xFB, 0xEF])!;
+      expect(urlSafe.base64Text, contains('+'));
+      expect(
+        ToolImage.fromBase64(
+          urlSafe.base64Text.replaceAll('+', '-').replaceAll('/', '_'),
+        ),
+        isNull,
+      );
+    });
+  });
+
+  group('ToolRan with images', () {
+    ToolResult roundTrip(ToolResult r) =>
+        ToolResult.fromJson(jsonDecode(jsonEncode(r.toJson())));
+
+    test('round-trips', () {
+      final images = [ToolImage.fromBytes(png)!, ToolImage.fromBytes(jpeg)!];
+      final back = roundTrip(ToolRan.withImages('shot', images));
+      expect(
+        back,
+        isA<ToolRan>()
+            .having((r) => r.text, 'text', 'shot')
+            .having((r) => r.images, 'images', images)
+            .having((r) => [for (final i in r.images) i.format], 'formats', [
+              ImageFormat.png,
+              ImageFormat.jpeg,
+            ]),
+      );
+    });
+
+    test('with none, encodes as before images existed', () {
+      expect(
+        jsonEncode(const ToolRan('a').toJson()),
+        '{"kind":"ran","text":"a"}',
+      );
+      expect(
+        jsonEncode(ToolRan.withImages('a', const []).toJson()),
+        '{"kind":"ran","text":"a"}',
+      );
+    });
+
+    test('rides in the request and reads back to the same bytes', () {
+      final request = ModelRequest(
+        tools: const [],
+        turns: [
+          const UserSaid('look'),
+          AgentCalledTools(
+            text: '',
+            calls: [
+              ToolCall(
+                id: ToolCallId.parse('c1')!,
+                name: CalledToolName.fromSent('screenshot'),
+                input: ToolInput.parse('{}')!,
+              ),
+            ],
+          ),
+          ToolAnswered(
+            callId: ToolCallId.parse('c1')!,
+            result: ToolRan.withImages('', [ToolImage.fromBytes(png)!]),
+          ),
+        ],
+      );
+      final text = request.encode();
+      expect(text, contains('"images":["${base64.encode(png)}"]'));
+      expect(ModelRequest.decode(text).encode(), text);
+    });
+
+    test('refuses images that are empty, not images, or not canonical', () {
+      for (final images in [
+        <String>[],
+        [base64.encode(utf8.encode('plain text'))],
+        [base64.encode(png).replaceAll('=', '')],
+        ['%%%'],
+      ]) {
+        expect(
+          () => ToolResult.fromJson({
+            'kind': 'ran',
+            'text': 'a',
+            'images': images,
+          }),
+          throwsFormatException,
+          reason: '$images',
+        );
+      }
+    });
+
+    test('only a ran result carries images', () {
+      expect(
+        () => ToolResult.fromJson({
+          'kind': 'failed',
+          'text': 'a',
+          'images': [base64.encode(png)],
+        }),
+        throwsFormatException,
+      );
+    });
+  });
+}
