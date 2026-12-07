@@ -37,6 +37,8 @@ void main() {
         png.sublist(0, 7),
         [...ascii.encode('RIFF'), 4, 0, 0, 0, ...ascii.encode('WAVE')],
         ascii.encode('RIFF'),
+        [0xFF, 0xD8, 0xFF, 300],
+        [0xFF, 0xD8, 0xFF, -1],
       ]) {
         expect(ToolImage.fromBytes(bad), isNull, reason: '$bad');
       }
@@ -48,6 +50,17 @@ void main() {
       source[8] = 99;
       image.bytes[9] = 99;
       expect(image.bytes, png);
+    });
+
+    test('read back from base64, reads its format from the bytes', () {
+      for (final (bytes, format) in [
+        (png, ImageFormat.png),
+        (jpeg, ImageFormat.jpeg),
+        (gif, ImageFormat.gif),
+        (webp, ImageFormat.webp),
+      ]) {
+        expect(ToolImage.fromBase64(base64.encode(bytes))!.format, format);
+      }
     });
 
     test('reads back only canonical base64', () {
@@ -80,7 +93,11 @@ void main() {
         back,
         isA<ToolRan>()
             .having((r) => r.text, 'text', 'shot')
-            .having((r) => r.images, 'images', images),
+            .having((r) => r.images, 'images', images)
+            .having((r) => [for (final i in r.images) i.format], 'formats', [
+              ImageFormat.png,
+              ImageFormat.jpeg,
+            ]),
       );
     });
 

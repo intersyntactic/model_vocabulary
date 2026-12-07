@@ -48,11 +48,15 @@ enum ImageFormat {
 final class ToolImage {
   const ToolImage._(this.base64Text, this.format);
 
-  /// [bytes] as an image, or null unless they start with the signature of
-  /// one of the [ImageFormat]s.
+  /// [bytes] as an image, or null unless every value is a byte (0 to 255)
+  /// and they start with the signature of one of the [ImageFormat]s. Only
+  /// the signature is checked, not that the rest decodes.
   static ToolImage? fromBytes(List<int> bytes) {
-    if (ImageFormat.of(bytes) case final format?) {
-      return ToolImage._(base64.encode(bytes), format);
+    // Read once, so the signature checked is the one stored.
+    final snapshot = List<int>.of(bytes, growable: false);
+    if (snapshot.any((b) => b < 0 || b > 255)) return null;
+    if (ImageFormat.of(snapshot) case final format?) {
+      return ToolImage._(base64.encode(snapshot), format);
     }
     return null;
   }
