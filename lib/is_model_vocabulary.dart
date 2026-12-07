@@ -15,6 +15,7 @@ export 'src/names.dart';
 export 'src/offered_tool.dart';
 export 'src/plan_usage.dart';
 export 'src/stop_reason.dart';
+export 'src/tool_image.dart';
 export 'src/tool_call.dart'
     show
         CalledToolName,

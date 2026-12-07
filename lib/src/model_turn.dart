@@ -6,6 +6,7 @@ import 'names.dart';
 import 'offered_tool.dart';
 import 'only_keys.dart';
 import 'tool_call.dart';
+import 'tool_image.dart';
 
 /// What the model hears about one call. The caller decides which, since
 /// only it knows what success means for each kind of action; the one fixed
@@ -14,7 +15,11 @@ sealed class ToolResult {
   const ToolResult();
 
   JsonObject toJson() => switch (this) {
-    ToolRan(:final text) => .of({'kind': 'ran', 'text': text}),
+    ToolRan(:final text, :final images) => .of({
+      'kind': 'ran',
+      'text': text,
+      if (images.isNotEmpty) 'images': [for (final i in images) i.base64Text],
+    }),
     ToolFailed(:final text) => .of({'kind': 'failed', 'text': text}),
     ToolRefused(:final why) => .of({'kind': 'refused', 'why': why}),
   };
@@ -23,11 +28,8 @@ sealed class ToolResult {
     final kind = JsonObject.parse(json)?.stringOrNull('kind');
     // wire-ok: this is the wire; fromJson pairs with toJson above
     return switch (kind) {
-      'ran' => ToolRan(
-        objectOnly(json, 'a tool result', const {
-          'kind',
-          'text',
-        }).string('text'),
+      'ran' => _toolRanFromJson(
+        objectOnly(json, 'a tool result', const {'kind', 'text', 'images'}),
       ),
       'failed' => ToolFailed(
         objectOnly(json, 'a tool result', const {
@@ -43,11 +45,36 @@ sealed class ToolResult {
   }
 }
 
-/// The tool ran and answered [text].
+/// The tool ran and answered [text] and [images], often none.
+///
+/// The images ride inside the request text, as base64, so the airlock's
+/// hash of that text covers every image that leaves the machine.
 final class ToolRan extends ToolResult {
-  const ToolRan(this.text);
+  /// An answer of [text] alone.
+  const ToolRan(String text) : this._(text, const []);
+
+  /// An answer of [text] and [images].
+  ToolRan.withImages(String text, List<ToolImage> images)
+    : this._(text, List.unmodifiable(images));
+
+  const ToolRan._(this.text, this.images);
 
   final String text;
+  final List<ToolImage> images;
+}
+
+/// A `ran` result read from [j]. With no images the key is left out, so a
+/// result without them encodes as one did before images existed.
+ToolRan _toolRanFromJson(JsonObject j) {
+  final images = [
+    for (final i in j.stringsOrNull('images') ?? const <String>[])
+      ToolImage.fromBase64(i) ??
+          (throw JsonFieldException('images', 'base64 PNG, JPEG, GIF or WebP')),
+  ];
+  if (j.has('images') && images.isEmpty) {
+    throw JsonFieldException('images', 'left out when there are none');
+  }
+  return ToolRan.withImages(j.string('text'), images);
 }
 
 /// The tool ran, or may have partly run, and failed; [text] says what
