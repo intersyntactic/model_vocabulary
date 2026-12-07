@@ -126,12 +126,17 @@ sealed class ModelReply {
   };
 
   static ModelReply fromJson(Object? json) {
-    if (json case final String text) return FinishedReply(text: text);
+    final bare = switch (json) {
+      final String s => s,
+      JsonString(:final value) => value,
+      _ => null,
+    };
+    if (bare != null) return FinishedReply(text: bare);
     final outer = JsonObject.parse(json);
     if (outer != null && outer.has('proposedToolCalls')) {
       onlyKeys(outer, const {'proposedToolCalls'});
       final j = objectOnly(
-        outer.raw('proposedToolCalls'),
+        outer.value('proposedToolCalls'),
         'proposed tool calls',
         const {'text', 'calls', 'continuation', 'usage', 'planUsage'},
       );
@@ -157,15 +162,15 @@ sealed class ModelReply {
         : FinishedReply(text: text, usage: usage, planUsage: planUsage);
   }
 
-  static ModelUsage? _usage(JsonObject j) => switch (j.raw('usage')) {
-    null => null,
-    final usage => ModelUsage.fromJson(usage),
-  };
+  static ModelUsage? _usage(JsonObject j) {
+    final usage = j.valueOrNull('usage');
+    return usage == null ? null : ModelUsage.fromJson(usage);
+  }
 
-  static PlanUsage? _planUsage(JsonObject j) => switch (j.raw('planUsage')) {
-    null => null,
-    final planUsage => PlanUsage.fromJson(planUsage),
-  };
+  static PlanUsage? _planUsage(JsonObject j) {
+    final planUsage = j.valueOrNull('planUsage');
+    return planUsage == null ? null : PlanUsage.fromJson(planUsage);
+  }
 }
 
 /// The model was done: [text] is its whole reply.

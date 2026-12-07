@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:checked_json/checked_json.dart';
 import 'package:is_model_vocabulary/is_model_vocabulary.dart';
 import 'package:test/test.dart';
 
@@ -144,6 +145,42 @@ void main() {
           reason: '$bad',
         );
       }
+    });
+  });
+
+  group('read from a value that knows its path', () {
+    test('a refusal inside names the whole path', () {
+      for (final (text, path) in [
+        (
+          '{"settings":{"signIn":"anthropic-api","model":""}}',
+          'settings.model',
+        ),
+        ('{"settings":5}', 'settings'),
+        (
+          '{"settings":{"signIn":"anthropic-api","model":"m","x":1}}',
+          'settings',
+        ),
+      ]) {
+        expect(
+          () => ModelAndSignIn.fromJson(
+            JsonObject.decode(text).value('settings'),
+          ),
+          throwsA(
+            isA<JsonFieldException>().having((e) => '${e.path}', 'path', path),
+          ),
+          reason: text,
+        );
+      }
+    });
+
+    test('a well-formed one reads as from a plain map', () {
+      final value = JsonObject.decode(
+        '{"settings":{"signIn":"anthropic-api","model":"claude-opus-5-5"}}',
+      ).value('settings');
+      expect(
+        ModelAndSignIn.fromJson(value),
+        ModelAndSignIn(signIn: signIn, model: model),
+      );
     });
   });
 }

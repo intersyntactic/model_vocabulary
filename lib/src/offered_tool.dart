@@ -27,9 +27,7 @@ final class OfferedTool {
   factory OfferedTool.fromJson(JsonObject j) {
     onlyKeys(j, const {'name', 'description', 'inputSchema'});
     return OfferedTool(
-      name:
-          ToolName.parse(j.string('name')) ??
-          (throw JsonFieldException('name', 'a tool name')),
+      name: j.parsed('name', ToolName.parse, 'a tool name'),
       description: j.string('description'),
       inputSchema: j.object('inputSchema'),
     );
