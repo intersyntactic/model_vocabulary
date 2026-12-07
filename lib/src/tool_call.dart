@@ -142,13 +142,9 @@ final class ToolCall {
   factory ToolCall.fromJson(Object? json) {
     final j = objectOnly(json, 'a tool call', const {'id', 'name', 'input'});
     return ToolCall(
-      id:
-          ToolCallId.parse(j.string('id')) ??
-          (throw JsonFieldException('id', 'a tool call id')),
+      id: j.parsed('id', ToolCallId.parse, 'a tool call id'),
       name: CalledToolName.fromSent(j.string('name')),
-      input:
-          ToolInput.parse(j.string('input')) ??
-          (throw JsonFieldException('input', 'a JSON object as text')),
+      input: j.parsed('input', ToolInput.parse, 'a JSON object as text'),
     );
   }
 }
@@ -161,15 +157,12 @@ List<ToolCall> nonEmptyCalls(List<ToolCall> calls) => calls.isEmpty
 
 /// [j]'s `calls`, refused when there are none.
 List<ToolCall> callsFromJson(JsonObject j) {
-  final calls = [for (final c in j.list('calls')) ToolCall.fromJson(c)];
-  return calls.isEmpty ? throw JsonFieldException('calls', 'not empty') : calls;
+  final calls = [for (final c in j.objects('calls')) ToolCall.fromJson(c)];
+  return calls.isEmpty
+      ? throw JsonFieldException.at(j.path.named('calls'), 'not empty')
+      : calls;
 }
 
 /// [j]'s optional `continuation`.
 ProviderContinuation? continuationFromJson(JsonObject j) =>
-    switch (j.stringOrNull('continuation')) {
-      null => null,
-      final text =>
-        ProviderContinuation.parse(text) ??
-            (throw JsonFieldException('continuation', 'JSON as text')),
-    };
+    j.parsedOrNull('continuation', ProviderContinuation.parse, 'JSON as text');

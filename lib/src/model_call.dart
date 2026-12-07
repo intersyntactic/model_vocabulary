@@ -62,7 +62,7 @@ final class ReplyArriving {
     final j = objectOnly(json, 'a piece of a reply', const {'kind', 'text'});
     // wire-ok: this is the wire; fromJson pairs with toJson above
     if (j.string('kind') != 'replyArriving') {
-      throw JsonFieldException('kind', '"replyArriving"');
+      throw JsonFieldException.at(j.path.named('kind'), '"replyArriving"');
     }
     return ReplyArriving(j.string('text'));
   }

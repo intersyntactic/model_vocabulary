@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.7.0
+
+- **Breaking:** on `checked_json` ^0.6.0 and `is_outcome_vocabulary`
+  ^0.3.0. `JsonObject` is in this package's API, and a refusal is now a
+  `JsonFieldException` with a `path`, not a `field`.
+- A refusal names the whole path to what it refuses:
+  `turns[1].result.images[0]`, not `images`. Every `fromJson` that takes an
+  `Object?` also takes a checked_json `JsonValue`, and keeps its path, so
+  `ModelAndSignIn.fromJson(json.value('settings'))` refuses as
+  `settings.model` with no prefix added by the caller.
+- No refusal repeats what the sender wrote: an unexpected key is refused by
+  listing the keys expected, a value that isn't an object is refused by
+  what it should have been, and a repeated or unknown tool name is refused
+  without the name.
+
 ## 0.6.1
 
 - `ToolRan.withImages`: a tool's answer can carry images, such as a

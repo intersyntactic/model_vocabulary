@@ -75,13 +75,20 @@ void main() {
       expect(jsonEncode(back.toJson()), jsonEncode(tool.toJson()));
     });
 
-    test('refuses a key it does not expect, naming it', () {
+    test('refuses a key it does not expect, without repeating it', () {
       expect(
         () => OfferedTool.fromJson(
           JsonObject.of({...tool.toJson().asUncheckedMap(), 'strict': true}),
         ),
         throwsA(
-          isA<JsonFieldException>().having((e) => e.field, 'field', 'strict'),
+          isA<JsonFieldException>().having(
+            (e) => e.message,
+            'message',
+            allOf(
+              contains('name, description, inputSchema'),
+              isNot(contains('strict')),
+            ),
+          ),
         ),
       );
     });
@@ -95,7 +102,7 @@ void main() {
           }),
         ),
         throwsA(
-          isA<JsonFieldException>().having((e) => e.field, 'field', 'name'),
+          isA<JsonFieldException>().having((e) => '${e.path}', 'path', 'name'),
         ),
       );
     });

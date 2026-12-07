@@ -179,6 +179,31 @@ void main() {
       );
     });
 
+    test('names the whole path to what it refuses', () {
+      for (final (bad, path) in [
+        (
+          '{"tools":[],"turns":[{"kind":"user","text":"a"},'
+              '{"kind":"toolAnswered","callId":"t",'
+              '"result":{"kind":"ran","text":"a","images":["aGk="]}}]}',
+          'turns[1].result.images[0]',
+        ),
+        ('{"tools":[],"turns":[{"kind":"shout","text":"a"}]}', 'turns[0].kind'),
+        (
+          '{"tools":[{"name":"web.fetch","description":"d",'
+              '"inputSchema":{}}],"turns":[]}',
+          'tools[0].name',
+        ),
+      ]) {
+        expect(
+          () => ModelRequest.decode(bad),
+          throwsA(
+            isA<JsonFieldException>().having((e) => '${e.path}', 'path', path),
+          ),
+          reason: bad,
+        );
+      }
+    });
+
     test('refuses the old array of {role, content}', () {
       expect(
         () => ModelRequest.decode('[{"role":"user","content":"hi"}]'),
@@ -270,7 +295,7 @@ void main() {
               isA<ArgumentError>().having(
                 (e) => e.message,
                 'message',
-                contains('not a tool known only by name'),
+                contains('not known only by name'),
               ),
             ),
           );
@@ -352,7 +377,7 @@ void main() {
             isA<ArgumentError>().having(
               (e) => e.message,
               'message',
-              contains('listed once'),
+              contains('listed twice'),
             ),
           ),
         );

@@ -81,10 +81,8 @@ final class ModelAndSignIn {
 
 /// [j]'s `signIn`, refused when it isn't a model sign-in's name.
 ModelSignInName signInFromJson(JsonObject j) =>
-    ModelSignInName.parse(j.string('signIn')) ??
-    (throw JsonFieldException('signIn', 'a model sign-in'));
+    j.parsed('signIn', ModelSignInName.parse, 'a model sign-in');
 
 /// [j]'s `model`, refused when it isn't a model's id.
 ModelName modelFromJson(JsonObject j) =>
-    ModelName.parse(j.string('model')) ??
-    (throw JsonFieldException('model', 'a model id'));
+    j.parsed('model', ModelName.parse, 'a model id');

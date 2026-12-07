@@ -122,7 +122,10 @@ final class PlanWindow {
         null => null,
         final s when s.abs() <= _maxEpochSeconds =>
           DateTime.fromMillisecondsSinceEpoch(s * 1000, isUtc: true),
-        _ => throw JsonFieldException('resetsAt', 'a time a DateTime holds'),
+        _ => throw JsonFieldException.at(
+          j.path.named('resetsAt'),
+          'a time a DateTime holds',
+        ),
       },
       j.parsedOrNull('status', PlanStatus.parse, 'a plan status'),
     );
