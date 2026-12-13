@@ -8,6 +8,9 @@
   `items[1].result.images[0]`. An item is something said (`UserSaid`,
   `AgentSaid`, `AgentCalledTools`, `ToolAnswered`) or a marker
   (`NamedToolsDefined`). The case classes keep their names.
+- **Breaking:** on `is_outcome_vocabulary` ^0.4.0. `Outcome<ModelReply>`
+  is in this package's API (`AsksTheModel.askTheModel`), and its
+  `NothingRan` and `StoppedPartway` may now carry `whatWouldFixIt`.
 
 ## 0.7.0
 
