@@ -78,7 +78,7 @@ void main() {
           inputSchema: JsonObject.of({'type': 'object'}),
         ),
       ],
-      turns: [
+      items: [
         const UserSaid('look it up'),
         AgentCalledTools(
           text: 'Let me look.',
@@ -109,7 +109,7 @@ void main() {
             'inputSchema': {'type': 'object'},
           },
         ],
-        'turns': [
+        'items': [
           {'kind': 'user', 'text': 'look it up'},
           {
             'kind': 'agentCalledTools',
@@ -159,9 +159,9 @@ void main() {
 
     test('refuses a key it does not expect, at any depth', () {
       for (final bad in [
-        '{"tools":[],"turns":[],"model":"x"}',
-        '{"tools":[],"turns":[{"kind":"user","text":"a","role":"user"}]}',
-        '{"tools":[],"turns":[{"kind":"toolAnswered","callId":"t",'
+        '{"tools":[],"items":[],"model":"x"}',
+        '{"tools":[],"items":[{"kind":"user","text":"a","role":"user"}]}',
+        '{"tools":[],"items":[{"kind":"toolAnswered","callId":"t",'
             '"result":{"kind":"ran","text":"a","isError":false}}]}',
       ]) {
         expect(
@@ -174,7 +174,7 @@ void main() {
 
     test('refuses a key named twice', () {
       expect(
-        () => ModelRequest.decode('{"tools":[],"turns":[],"turns":[]}'),
+        () => ModelRequest.decode('{"tools":[],"items":[],"items":[]}'),
         throwsFormatException,
       );
     });
@@ -182,15 +182,15 @@ void main() {
     test('names the whole path to what it refuses', () {
       for (final (bad, path) in [
         (
-          '{"tools":[],"turns":[{"kind":"user","text":"a"},'
+          '{"tools":[],"items":[{"kind":"user","text":"a"},'
               '{"kind":"toolAnswered","callId":"t",'
               '"result":{"kind":"ran","text":"a","images":["aGk="]}}]}',
-          'turns[1].result.images[0]',
+          'items[1].result.images[0]',
         ),
-        ('{"tools":[],"turns":[{"kind":"shout","text":"a"}]}', 'turns[0].kind'),
+        ('{"tools":[],"items":[{"kind":"shout","text":"a"}]}', 'items[0].kind'),
         (
           '{"tools":[{"name":"web.fetch","description":"d",'
-              '"inputSchema":{}}],"turns":[]}',
+              '"inputSchema":{}}],"items":[]}',
           'tools[0].name',
         ),
       ]) {
@@ -221,7 +221,7 @@ void main() {
       final named = ModelRequest(
         tools: [tool('load_tools')],
         namedTools: [tool('read_comments'), tool('read_equations')],
-        turns: [
+        items: [
           const UserSaid('what do the reviewers say?'),
           NamedToolsDefined([ToolName.of('read_comments')]),
         ],
@@ -233,7 +233,7 @@ void main() {
           tool('read_comments').toJson(),
           tool('read_equations').toJson(),
         ]);
-        expect(j.objects('turns').last, {
+        expect(j.objects('items').last, {
           'kind': 'namedToolsDefined',
           'names': ['read_comments'],
         });
@@ -247,7 +247,7 @@ void main() {
       test('leave a request with none as it was', () {
         expect(request.encode(), isNot(contains('namedTools')));
         expect(
-          () => ModelRequest.decode('{"tools":[],"namedTools":[],"turns":[]}'),
+          () => ModelRequest.decode('{"tools":[],"namedTools":[],"items":[]}'),
           throwsFormatException,
         );
       });
@@ -257,19 +257,19 @@ void main() {
           () => ModelRequest(
             tools: [tool('a')],
             namedTools: [tool('a')],
-            turns: [],
+            items: [],
           ),
           throwsArgumentError,
         );
         expect(
-          () => ModelRequest(tools: [tool('a'), tool('a')], turns: []),
+          () => ModelRequest(tools: [tool('a'), tool('a')], items: []),
           throwsArgumentError,
         );
       });
 
       test('refuse defining a tool not known only by name', () {
         const go = UserSaid('go');
-        for (final turns in [
+        for (final items in [
           [
             go,
             NamedToolsDefined([ToolName.of('load_tools')]),
@@ -289,7 +289,7 @@ void main() {
             () => ModelRequest(
               tools: [tool('load_tools')],
               namedTools: [tool('read_comments')],
-              turns: turns,
+              items: items,
             ),
             throwsA(
               isA<ArgumentError>().having(
@@ -302,7 +302,7 @@ void main() {
         }
         expect(
           () => ModelRequest.decode(
-            '{"tools":[],"turns":[{"kind":"user","text":"go"},'
+            '{"tools":[],"items":[{"kind":"user","text":"go"},'
             '{"kind":"namedToolsDefined","names":["x"]}]}',
           ),
           throwsFormatException,
@@ -319,17 +319,17 @@ void main() {
           callId: ToolCallId.parse('toolu_01A')!,
           result: const ToolRan('loaded'),
         );
-        ModelRequest at(List<ModelTurn> turns) => ModelRequest(
+        ModelRequest at(List<ModelInputItem> items) => ModelRequest(
           tools: [tool('load_tools')],
           namedTools: [tool('read_comments')],
-          turns: turns,
+          items: items,
         );
 
         expect(
           at([const UserSaid('go'), loadCall, answer, defined]),
           isNotNull,
         );
-        for (final turns in [
+        for (final items in [
           [defined],
           [const UserSaid('go'), const AgentSaid('ok'), defined],
           [const UserSaid('go'), loadCall, defined, answer],
@@ -346,7 +346,7 @@ void main() {
             defined,
           ],
         ]) {
-          expect(() => at(turns), throwsArgumentError, reason: '$turns');
+          expect(() => at(items), throwsArgumentError, reason: '$items');
         }
       });
 
@@ -355,14 +355,14 @@ void main() {
           ModelRequest(
             tools: [],
             namedTools: [tool('read_comments')],
-            turns: [
+            items: [
               const UserSaid('go'),
               AgentCalledTools(
                 text: '',
                 calls: [call('toolu_01A', 'read_comments', '{}')],
               ),
             ],
-          ).turns,
+          ).items,
           hasLength(2),
         );
       });
@@ -382,7 +382,7 @@ void main() {
           ),
         );
         expect(
-          () => ModelTurn.fromJson({
+          () => ModelInputItem.fromJson({
             'kind': 'namedToolsDefined',
             'names': ['a', 'a'],
           }),
@@ -390,7 +390,7 @@ void main() {
         );
         expect(() => NamedToolsDefined([]), throwsArgumentError);
         expect(
-          () => ModelTurn.fromJson({
+          () => ModelInputItem.fromJson({
             'kind': 'namedToolsDefined',
             'names': <String>[],
           }),
@@ -399,10 +399,10 @@ void main() {
       });
     });
 
-    test('refuses a turn that calls no tools', () {
+    test('refuses an item that calls no tools', () {
       expect(
         () => ModelRequest.decode(
-          '{"tools":[],"turns":[{"kind":"agentCalledTools","text":"","calls":[]}]}',
+          '{"tools":[],"items":[{"kind":"agentCalledTools","text":"","calls":[]}]}',
         ),
         throwsFormatException,
       );

@@ -97,7 +97,7 @@ void main() {
   });
 
   group('ModelCall', () {
-    const request = '{"tools":[],"turns":[{"kind":"user","text":"hello"}]}';
+    const request = '{"tools":[],"items":[{"kind":"user","text":"hello"}]}';
     final call = ModelCall(
       signIn: signIn,
       model: model,

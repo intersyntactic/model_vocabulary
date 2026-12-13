@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.0
+
+- **Breaking:** `ModelTurn` is now `ModelInputItem`, and
+  `ModelRequest.turns` is now `ModelRequest.items`. In the `request`
+  text, the key `turns` is now `items`, so refusals read
+  `items[1].result.images[0]`. An item is something said (`UserSaid`,
+  `AgentSaid`, `AgentCalledTools`, `ToolAnswered`) or a marker
+  (`NamedToolsDefined`). The case classes keep their names.
+
 ## 0.7.0
 
 - **Breaking:** on `checked_json` ^0.6.0 and `is_outcome_vocabulary`

@@ -99,9 +99,11 @@ final class ToolRefused extends ToolResult {
   final String why;
 }
 
-/// One turn of a conversation with the model.
-sealed class ModelTurn {
-  const ModelTurn();
+/// One item of a model request's input: something said in the conversation
+/// (by the person, the model or a tool), or a marker such as
+/// [NamedToolsDefined].
+sealed class ModelInputItem {
+  const ModelInputItem();
 
   JsonObject toJson() => switch (this) {
     UserSaid(:final text) => .of({'kind': 'user', 'text': text}),
@@ -123,20 +125,26 @@ sealed class ModelTurn {
     }),
   };
 
-  factory ModelTurn.fromJson(Object? json) {
-    final turn = objectOf(json, 'a turn');
+  factory ModelInputItem.fromJson(Object? json) {
+    final item = objectOf(json, 'an input item');
     // wire-ok: this is the wire; fromJson pairs with toJson above
-    switch (turn.stringOrNull('kind')) {
+    switch (item.stringOrNull('kind')) {
       case 'user':
         return UserSaid(
-          objectOnly(json, 'a turn', const {'kind', 'text'}).string('text'),
+          objectOnly(json, 'an input item', const {
+            'kind',
+            'text',
+          }).string('text'),
         );
       case 'agent':
         return AgentSaid(
-          objectOnly(json, 'a turn', const {'kind', 'text'}).string('text'),
+          objectOnly(json, 'an input item', const {
+            'kind',
+            'text',
+          }).string('text'),
         );
       case 'agentCalledTools':
-        final j = objectOnly(json, 'a turn', const {
+        final j = objectOnly(json, 'an input item', const {
           'kind',
           'text',
           'calls',
@@ -148,7 +156,7 @@ sealed class ModelTurn {
           continuation: continuationFromJson(j),
         );
       case 'toolAnswered':
-        final j = objectOnly(json, 'a turn', const {
+        final j = objectOnly(json, 'an input item', const {
           'kind',
           'callId',
           'result',
@@ -158,7 +166,7 @@ sealed class ModelTurn {
           result: ToolResult.fromJson(j.object('result')),
         );
       case 'namedToolsDefined':
-        final j = objectOnly(json, 'a turn', const {'kind', 'names'});
+        final j = objectOnly(json, 'an input item', const {'kind', 'names'});
         final names = [
           for (final (i, n) in j.strings('names').indexed)
             ToolName.parse(n) ??
@@ -176,7 +184,7 @@ sealed class ModelTurn {
         };
       default:
         throw JsonFieldException.at(
-          turn.path.named('kind'),
+          item.path.named('kind'),
           '"user", "agent", "agentCalledTools", "toolAnswered" or '
           '"namedToolsDefined"',
         );
@@ -185,21 +193,21 @@ sealed class ModelTurn {
 }
 
 /// The person said [text].
-final class UserSaid extends ModelTurn {
+final class UserSaid extends ModelInputItem {
   const UserSaid(this.text);
 
   final String text;
 }
 
 /// The model said [text], and called no tools.
-final class AgentSaid extends ModelTurn {
+final class AgentSaid extends ModelInputItem {
   const AgentSaid(this.text);
 
   final String text;
 }
 
 /// The model said [text], possibly empty, and called [calls], never none.
-final class AgentCalledTools extends ModelTurn {
+final class AgentCalledTools extends ModelInputItem {
   AgentCalledTools({
     required this.text,
     required List<ToolCall> calls,
@@ -212,17 +220,17 @@ final class AgentCalledTools extends ModelTurn {
 }
 
 /// The answer to the call named [callId].
-final class ToolAnswered extends ModelTurn {
+final class ToolAnswered extends ModelInputItem {
   const ToolAnswered({required this.callId, required this.result});
 
   final ToolCallId callId;
   final ToolResult result;
 }
 
-/// From this turn on, the model is shown the full definitions of [names],
+/// From this item on, the model is shown the full definitions of [names],
 /// never none, which until now it knew only by name. It grants nothing: what
 /// a tool may do is still the airlock's to decide.
-final class NamedToolsDefined extends ModelTurn {
+final class NamedToolsDefined extends ModelInputItem {
   NamedToolsDefined(List<ToolName> names)
     : names = switch (_namesProblem(names)) {
         null => List.unmodifiable(names),
@@ -244,13 +252,13 @@ String? _namesProblem(List<ToolName> names) {
 }
 
 /// What is wrong with offering [tools] in full and [namedTools] by name only
-/// across [turns], or null when nothing is: each name is offered once, and a
+/// across [items], or null when nothing is: each name is offered once, and a
 /// [NamedToolsDefined] defines only a tool still known by name alone, right
 /// after the person spoke or a tool answered, with no call left unanswered.
 String? _disclosureProblem(
   List<OfferedTool> tools,
   List<OfferedTool> namedTools,
-  List<ModelTurn> turns,
+  List<ModelInputItem> items,
 ) {
   final seen = <ToolName>{};
   for (final t in [...tools, ...namedTools]) {
@@ -258,9 +266,9 @@ String? _disclosureProblem(
   }
   final stillNamed = {for (final t in namedTools) t.name};
   final unanswered = <ToolCallId>{};
-  ModelTurn? previous;
-  for (final turn in turns) {
-    switch (turn) {
+  ModelInputItem? previous;
+  for (final item in items) {
+    switch (item) {
       case AgentCalledTools(:final calls):
         unanswered.addAll([for (final c in calls) c.id]);
       case ToolAnswered(:final callId):
@@ -281,22 +289,22 @@ String? _disclosureProblem(
       case UserSaid() || AgentSaid():
         break;
     }
-    previous = turn;
+    previous = item;
   }
   return null;
 }
 
 /// What a model call's `request` text holds: the [tools] the model is shown
 /// in full, the [namedTools] it is told only the names of and may ask to
-/// have defined, and the [turns] so far. Tools ride inside it so the
+/// have defined, and the input [items] so far. Tools ride inside it so the
 /// airlock's hash of `request` covers what leaves the machine.
 ///
 /// A named tool carries its whole definition all the same: a driver may
 /// have to send it up front and only mark it hidden. Which named tools are
-/// defined by a given turn is what the [NamedToolsDefined] turns before it
+/// defined at a given item is what the [NamedToolsDefined] items before it
 /// say, so the lists here never change within one conversation.
 ///
-/// A turn may still call a tool known only by name: turns record what the
+/// An item may still call a tool known only by name: items record what the
 /// model sent, mistakes included, and the loop answers such a call as it
 /// would an unknown name.
 final class ModelRequest {
@@ -305,23 +313,23 @@ final class ModelRequest {
   factory ModelRequest({
     required List<OfferedTool> tools,
     List<OfferedTool> namedTools = const [],
-    required List<ModelTurn> turns,
-  }) => switch (_disclosureProblem(tools, namedTools, turns)) {
-    null => ModelRequest._(tools, namedTools, turns),
+    required List<ModelInputItem> items,
+  }) => switch (_disclosureProblem(tools, namedTools, items)) {
+    null => ModelRequest._(tools, namedTools, items),
     final problem => throw ArgumentError(problem),
   };
 
   ModelRequest._(
     List<OfferedTool> tools,
     List<OfferedTool> namedTools,
-    List<ModelTurn> turns,
+    List<ModelInputItem> items,
   ) : tools = List.unmodifiable(tools),
       namedTools = List.unmodifiable(namedTools),
-      turns = List.unmodifiable(turns);
+      items = List.unmodifiable(items);
 
   final List<OfferedTool> tools;
   final List<OfferedTool> namedTools;
-  final List<ModelTurn> turns;
+  final List<ModelInputItem> items;
 
   /// The `request` text. Equal requests encode to equal bytes, since a
   /// replay is matched byte for byte. With no [namedTools], the key is left
@@ -330,7 +338,7 @@ final class ModelRequest {
     'tools': [for (final t in tools) t.toJson()],
     if (namedTools.isNotEmpty)
       'namedTools': [for (final t in namedTools) t.toJson()],
-    'turns': [for (final t in turns) t.toJson()],
+    'items': [for (final i in items) i.toJson()],
   });
 
   /// [text] read back; a [FormatException] names what is wrong.
@@ -338,7 +346,7 @@ final class ModelRequest {
     final j = objectOnly(
       decodeJsonRefusingDuplicateKeysAndUnsafeIntegers(text),
       'a model request',
-      const {'tools', 'namedTools', 'turns'},
+      const {'tools', 'namedTools', 'items'},
     );
     final tools = [for (final t in j.objects('tools')) OfferedTool.fromJson(t)];
     final namedTools = [
@@ -351,9 +359,11 @@ final class ModelRequest {
         'left out when there are none',
       );
     }
-    final turns = [for (final t in j.objects('turns')) ModelTurn.fromJson(t)];
-    return switch (_disclosureProblem(tools, namedTools, turns)) {
-      null => ModelRequest._(tools, namedTools, turns),
+    final items = [
+      for (final i in j.objects('items')) ModelInputItem.fromJson(i),
+    ];
+    return switch (_disclosureProblem(tools, namedTools, items)) {
+      null => ModelRequest._(tools, namedTools, items),
       final problem => throw FormatException(problem),
     };
   }

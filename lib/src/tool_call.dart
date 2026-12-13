@@ -149,7 +149,7 @@ final class ToolCall {
   }
 }
 
-/// [calls] as a list that can't be empty or changed: a turn or reply that
+/// [calls] as a list that can't be empty or changed: an input item or reply that
 /// proposes tools proposes at least one.
 List<ToolCall> nonEmptyCalls(List<ToolCall> calls) => calls.isEmpty
     ? throw ArgumentError.value(calls, 'calls', 'no calls')

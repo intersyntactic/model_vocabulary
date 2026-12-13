@@ -115,7 +115,7 @@ void main() {
     test('rides in the request and reads back to the same bytes', () {
       final request = ModelRequest(
         tools: const [],
-        turns: [
+        items: [
           const UserSaid('look'),
           AgentCalledTools(
             text: '',
