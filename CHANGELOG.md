@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.1
+
+- On `is_outcome_vocabulary` ^0.4.0: the `NothingRan` and `StoppedPartway`
+  of an `Outcome<ModelReply>` may carry `whatWouldFixIt`. That release only
+  adds, and nothing here re-exports it, so this is a patch.
+
 ## 0.7.0
 
 - **Breaking:** on `checked_json` ^0.6.0 and `is_outcome_vocabulary`
