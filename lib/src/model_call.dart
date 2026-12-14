@@ -3,7 +3,7 @@ import 'package:is_outcome_vocabulary/is_outcome_vocabulary.dart';
 
 import 'model_names.dart';
 import 'model_reply.dart';
-import 'only_keys.dart';
+import 'object_of.dart';
 
 /// One call to the model, as it is sent to whatever [AsksTheModel]: the
 /// [signIn] and [model] the airlock decided on, and the [systemPrompt] and
@@ -32,17 +32,13 @@ final class ModelCall {
   /// name that breaks its rule is a [FormatException] naming the field. So
   /// a field added here must reach every driver before anything sends it.
   factory ModelCall.fromJson(Object? json) {
-    final j = objectOnly(json, 'a model call', const {
-      'signIn',
-      'model',
-      'systemPrompt',
-      'request',
-    });
-    return ModelCall(
-      signIn: signInFromJson(j),
-      model: modelFromJson(j),
-      systemPrompt: j.string('systemPrompt'),
-      request: j.string('request'),
+    return objectOf(json, 'a model call').strictly(
+      (r) => ModelCall(
+        signIn: signInFromJson(r),
+        model: modelFromJson(r),
+        systemPrompt: r.string('systemPrompt'),
+        request: r.string('request'),
+      ),
     );
   }
 }
@@ -59,12 +55,14 @@ final class ReplyArriving {
   /// [json] as a piece of a reply; any other kind, or a key it doesn't
   /// expect, is a [FormatException] naming the field.
   factory ReplyArriving.fromJson(Object? json) {
-    final j = objectOnly(json, 'a piece of a reply', const {'kind', 'text'});
-    // wire-ok: this is the wire; fromJson pairs with toJson above
-    if (j.string('kind') != 'replyArriving') {
-      throw JsonFieldException.at(j.path.named('kind'), '"replyArriving"');
-    }
-    return ReplyArriving(j.string('text'));
+    final j = objectOf(json, 'a piece of a reply');
+    return j.strictly((r) {
+      // wire-ok: this is the wire; fromJson pairs with toJson above
+      if (r.string('kind') != 'replyArriving') {
+        throw JsonFieldException.at(j.path.named('kind'), '"replyArriving"');
+      }
+      return ReplyArriving(r.string('text'));
+    });
   }
 }
 

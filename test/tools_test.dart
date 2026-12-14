@@ -85,7 +85,7 @@ void main() {
             (e) => e.message,
             'message',
             allOf(
-              contains('name, description, inputSchema'),
+              contains('limited to the fields its decoder reads'),
               isNot(contains('strict')),
             ),
           ),

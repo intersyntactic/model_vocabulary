@@ -1,6 +1,6 @@
 import 'package:checked_json/checked_json.dart';
 
-import 'only_keys.dart';
+import 'object_of.dart';
 
 /// Whether a plan lets calls through.
 ///
@@ -99,36 +99,32 @@ final class PlanWindow {
   });
 
   factory PlanWindow.fromJson(Object? json) {
-    final j = objectOnly(json, 'a plan window', const {
-      'limit',
-      'minutes',
-      'used',
-      'resetsAt',
-      'status',
-    });
-    final length = switch (j.integerOrNull('minutes')) {
-      null => null,
-      final minutes => Duration(minutes: minutes),
-    };
-    final used = j.number('used').toDouble();
-    if (_problem(length, used) case final problem?) {
-      throw FormatException('a plan window: $problem');
-    }
-    return PlanWindow._(
-      j.parsedOrNull('limit', PlanLimitName.parse, 'a limit name'),
-      length,
-      used,
-      switch (j.integerOrNull('resetsAt')) {
+    final j = objectOf(json, 'a plan window');
+    return j.strictly((r) {
+      final length = switch (r.integerOrNull('minutes')) {
         null => null,
-        final s when s.abs() <= _maxEpochSeconds =>
-          DateTime.fromMillisecondsSinceEpoch(s * 1000, isUtc: true),
-        _ => throw JsonFieldException.at(
-          j.path.named('resetsAt'),
-          'a time a DateTime holds',
-        ),
-      },
-      j.parsedOrNull('status', PlanStatus.parse, 'a plan status'),
-    );
+        final minutes => Duration(minutes: minutes),
+      };
+      final used = r.number('used').toDouble();
+      if (_problem(length, used) case final problem?) {
+        throw FormatException('a plan window: $problem');
+      }
+      return PlanWindow._(
+        r.parsedOrNull('limit', PlanLimitName.parse, 'a limit name'),
+        length,
+        used,
+        switch (r.integerOrNull('resetsAt')) {
+          null => null,
+          final s when s.abs() <= _maxEpochSeconds =>
+            DateTime.fromMillisecondsSinceEpoch(s * 1000, isUtc: true),
+          _ => throw JsonFieldException.at(
+            j.path.named('resetsAt'),
+            'a time a DateTime holds',
+          ),
+        },
+        r.parsedOrNull('status', PlanStatus.parse, 'a plan status'),
+      );
+    });
   }
 
   /// The largest epoch time, in seconds, a [DateTime] holds.
@@ -189,17 +185,18 @@ final class PlanUsage {
   });
 
   factory PlanUsage.fromJson(Object? json) {
-    final j = objectOnly(json, 'plan usage', const {'status', 'windows'});
-    final windows = [
-      for (final w in j.objects('windows')) PlanWindow.fromJson(w),
-    ];
-    if (_problem(windows) case final problem?) {
-      throw FormatException('plan usage: $problem');
-    }
-    return PlanUsage._(
-      j.parsedOrNull('status', PlanStatus.parse, 'a plan status'),
-      List.unmodifiable(windows),
-    );
+    return objectOf(json, 'plan usage').strictly((r) {
+      final windows = [
+        for (final w in r.objects('windows')) PlanWindow.fromJson(w),
+      ];
+      if (_problem(windows) case final problem?) {
+        throw FormatException('plan usage: $problem');
+      }
+      return PlanUsage._(
+        r.parsedOrNull('status', PlanStatus.parse, 'a plan status'),
+        List.unmodifiable(windows),
+      );
+    });
   }
 
   static String? _problem(List<PlanWindow> windows) {

@@ -1,6 +1,6 @@
 import 'package:checked_json/checked_json.dart';
 
-import 'only_keys.dart';
+import 'object_of.dart';
 import 'plan_usage.dart';
 import 'tool_call.dart';
 
@@ -39,19 +39,14 @@ final class ModelUsage {
   });
 
   factory ModelUsage.fromJson(Object? json) {
-    final j = objectOnly(json, 'model usage', const {
-      'input',
-      'cacheRead',
-      'output',
-      'cacheCreation',
-      'contextWindow',
-    });
-    return ModelUsage(
-      input: j.integer('input'),
-      cacheRead: j.integer('cacheRead'),
-      output: j.integer('output'),
-      cacheCreation: j.integerOrNull('cacheCreation'),
-      contextWindow: j.integerOrNull('contextWindow'),
+    return objectOf(json, 'model usage').strictly(
+      (r) => ModelUsage(
+        input: r.integer('input'),
+        cacheRead: r.integer('cacheRead'),
+        output: r.integer('output'),
+        cacheCreation: r.integerOrNull('cacheCreation'),
+        contextWindow: r.integerOrNull('contextWindow'),
+      ),
     );
   }
 
@@ -132,43 +127,38 @@ sealed class ModelReply {
       _ => null,
     };
     if (bare != null) return FinishedReply(text: bare);
-    final outer = JsonObject.parse(json);
-    if (outer != null && outer.has('proposedToolCalls')) {
-      onlyKeys(outer, const {'proposedToolCalls'});
-      final j = objectOnly(
-        outer.value('proposedToolCalls'),
-        'proposed tool calls',
-        const {'text', 'calls', 'continuation', 'usage', 'planUsage'},
-      );
-      return ProposedToolCalls(
-        text: j.string('text'),
-        calls: callsFromJson(j),
-        continuation: continuationFromJson(j),
-        usage: _usage(j),
-        planUsage: _planUsage(j),
-      );
+    final outer = objectOf(json, 'a model reply');
+    if (outer.has('proposedToolCalls')) {
+      return outer.strictly((o) {
+        final j = objectOf(o.value('proposedToolCalls'), 'proposed tool calls');
+        return j.strictly(
+          (r) => ProposedToolCalls(
+            text: r.string('text'),
+            calls: callsFromJson(r, j.path),
+            continuation: continuationFromJson(r),
+            usage: _usage(r),
+            planUsage: _planUsage(r),
+          ),
+        );
+      });
     }
-    final j = objectOnly(json, 'a model reply', const {
-      'text',
-      'usage',
-      'planUsage',
-      'incomplete',
+    return outer.strictly((r) {
+      final text = r.string('text');
+      final usage = _usage(r);
+      final planUsage = _planUsage(r);
+      return r.booleanOrNull('incomplete') ?? false
+          ? CutOffReply(text: text, usage: usage, planUsage: planUsage)
+          : FinishedReply(text: text, usage: usage, planUsage: planUsage);
     });
-    final text = j.string('text');
-    final usage = _usage(j);
-    final planUsage = _planUsage(j);
-    return j.booleanOrNull('incomplete') ?? false
-        ? CutOffReply(text: text, usage: usage, planUsage: planUsage)
-        : FinishedReply(text: text, usage: usage, planUsage: planUsage);
   }
 
-  static ModelUsage? _usage(JsonObject j) {
-    final usage = j.valueOrNull('usage');
+  static ModelUsage? _usage(RecordingJsonReader r) {
+    final usage = r.valueOrNull('usage');
     return usage == null ? null : ModelUsage.fromJson(usage);
   }
 
-  static PlanUsage? _planUsage(JsonObject j) {
-    final planUsage = j.valueOrNull('planUsage');
+  static PlanUsage? _planUsage(RecordingJsonReader r) {
+    final planUsage = r.valueOrNull('planUsage');
     return planUsage == null ? null : PlanUsage.fromJson(planUsage);
   }
 }

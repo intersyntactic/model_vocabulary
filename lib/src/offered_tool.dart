@@ -1,7 +1,6 @@
 import 'package:checked_json/checked_json.dart';
 
 import 'names.dart';
-import 'only_keys.dart';
 
 /// A tool as the model is shown it: its [name], what it is for, and the
 /// JSON Schema its input must match.
@@ -25,11 +24,12 @@ final class OfferedTool {
   /// [j] as an offered tool; a key it doesn't expect, or a name that breaks
   /// [ToolName]'s rule, is a [JsonFieldException] naming the field.
   factory OfferedTool.fromJson(JsonObject j) {
-    onlyKeys(j, const {'name', 'description', 'inputSchema'});
-    return OfferedTool(
-      name: j.parsed('name', ToolName.parse, 'a tool name'),
-      description: j.string('description'),
-      inputSchema: j.object('inputSchema'),
+    return j.strictly(
+      (r) => OfferedTool(
+        name: r.parsed('name', ToolName.parse, 'a tool name'),
+        description: r.string('description'),
+        inputSchema: r.object('inputSchema'),
+      ),
     );
   }
 }
