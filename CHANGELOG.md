@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.2
+
+- Every decoder reads through `JsonObject.strictly`, so the fields it reads
+  are the fields it allows, with no second list to keep in step. It accepts
+  exactly what 0.7.1 did. An unexpected key is now refused as "not limited
+  to the fields its decoder reads (1 more)" rather than by listing the keys
+  allowed, and only after every field it does read has been checked, so a
+  message wrong in both ways is refused for the field first.
+
 ## 0.7.1
 
 - On `is_outcome_vocabulary` ^0.4.0: the `NothingRan` and `StoppedPartway`

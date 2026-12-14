@@ -1,7 +1,7 @@
 import 'package:checked_json/checked_json.dart';
 
 import 'names.dart';
-import 'only_keys.dart';
+import 'object_of.dart';
 
 /// The id a provider mints for one call (Claude's `toolu_…`, the Responses
 /// API's `call_…`), echoed back with its result and compared byte for byte.
@@ -140,11 +140,12 @@ final class ToolCall {
       .of({'id': id.value, 'name': name.asSent, 'input': input.text});
 
   factory ToolCall.fromJson(Object? json) {
-    final j = objectOnly(json, 'a tool call', const {'id', 'name', 'input'});
-    return ToolCall(
-      id: j.parsed('id', ToolCallId.parse, 'a tool call id'),
-      name: CalledToolName.fromSent(j.string('name')),
-      input: j.parsed('input', ToolInput.parse, 'a JSON object as text'),
+    return objectOf(json, 'a tool call').strictly(
+      (r) => ToolCall(
+        id: r.parsed('id', ToolCallId.parse, 'a tool call id'),
+        name: CalledToolName.fromSent(r.string('name')),
+        input: r.parsed('input', ToolInput.parse, 'a JSON object as text'),
+      ),
     );
   }
 }
@@ -155,14 +156,14 @@ List<ToolCall> nonEmptyCalls(List<ToolCall> calls) => calls.isEmpty
     ? throw ArgumentError.value(calls, 'calls', 'no calls')
     : List.unmodifiable(calls);
 
-/// [j]'s `calls`, refused when there are none.
-List<ToolCall> callsFromJson(JsonObject j) {
-  final calls = [for (final c in j.objects('calls')) ToolCall.fromJson(c)];
+/// [r]'s `calls`, refused at [path] when there are none.
+List<ToolCall> callsFromJson(RecordingJsonReader r, FieldPath path) {
+  final calls = [for (final c in r.objects('calls')) ToolCall.fromJson(c)];
   return calls.isEmpty
-      ? throw JsonFieldException.at(j.path.named('calls'), 'not empty')
+      ? throw JsonFieldException.at(path.named('calls'), 'not empty')
       : calls;
 }
 
-/// [j]'s optional `continuation`.
-ProviderContinuation? continuationFromJson(JsonObject j) =>
-    j.parsedOrNull('continuation', ProviderContinuation.parse, 'JSON as text');
+/// [r]'s optional `continuation`.
+ProviderContinuation? continuationFromJson(RecordingJsonReader r) =>
+    r.parsedOrNull('continuation', ProviderContinuation.parse, 'JSON as text');

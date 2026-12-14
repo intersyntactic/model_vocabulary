@@ -1,6 +1,6 @@
 import 'package:checked_json/checked_json.dart';
 
-import 'only_keys.dart';
+import 'object_of.dart';
 
 /// One of the person's model sign-ins, by name, such as `anthropic-api`.
 /// Never the secret: the driver holds that, so it reaches neither a tool
@@ -61,11 +61,9 @@ final class ModelAndSignIn {
   /// [json] as a model and sign-in; a key it doesn't expect, or a name that
   /// breaks its rule, is a [FormatException] naming the field.
   factory ModelAndSignIn.fromJson(Object? json) {
-    final j = objectOnly(json, 'a model and sign-in', const {
-      'signIn',
-      'model',
-    });
-    return ModelAndSignIn(signIn: signInFromJson(j), model: modelFromJson(j));
+    return objectOf(json, 'a model and sign-in').strictly(
+      (r) => ModelAndSignIn(signIn: signInFromJson(r), model: modelFromJson(r)),
+    );
   }
 
   @override
@@ -79,10 +77,10 @@ final class ModelAndSignIn {
   String toString() => '$model under $signIn';
 }
 
-/// [j]'s `signIn`, refused when it isn't a model sign-in's name.
-ModelSignInName signInFromJson(JsonObject j) =>
-    j.parsed('signIn', ModelSignInName.parse, 'a model sign-in');
+/// [r]'s `signIn`, refused when it isn't a model sign-in's name.
+ModelSignInName signInFromJson(RecordingJsonReader r) =>
+    r.parsed('signIn', ModelSignInName.parse, 'a model sign-in');
 
-/// [j]'s `model`, refused when it isn't a model's id.
-ModelName modelFromJson(JsonObject j) =>
-    j.parsed('model', ModelName.parse, 'a model id');
+/// [r]'s `model`, refused when it isn't a model's id.
+ModelName modelFromJson(RecordingJsonReader r) =>
+    r.parsed('model', ModelName.parse, 'a model id');

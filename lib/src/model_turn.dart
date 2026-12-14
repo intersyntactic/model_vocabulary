@@ -4,7 +4,7 @@ import 'package:checked_json/checked_json.dart';
 
 import 'names.dart';
 import 'offered_tool.dart';
-import 'only_keys.dart';
+import 'object_of.dart';
 import 'tool_call.dart';
 import 'tool_image.dart';
 
@@ -27,21 +27,17 @@ sealed class ToolResult {
   factory ToolResult.fromJson(Object? json) {
     final j = objectOf(json, 'a tool result');
     // wire-ok: this is the wire; fromJson pairs with toJson above
-    return switch (j.stringOrNull('kind')) {
-      'ran' => _toolRanFromJson(
-        objectOnly(j, 'a tool result', const {'kind', 'text', 'images'}),
-      ),
-      'failed' => ToolFailed(
-        objectOnly(j, 'a tool result', const {'kind', 'text'}).string('text'),
-      ),
-      'refused' => ToolRefused(
-        objectOnly(j, 'a tool result', const {'kind', 'why'}).string('why'),
-      ),
-      _ => throw JsonFieldException.at(
-        j.path.named('kind'),
-        '"ran", "failed" or "refused"',
-      ),
-    };
+    return j.strictly(
+      (r) => switch (r.stringOrNull('kind')) {
+        'ran' => _toolRanFromJson(r, j.path),
+        'failed' => ToolFailed(r.string('text')),
+        'refused' => ToolRefused(r.string('why')),
+        _ => throw JsonFieldException.at(
+          j.path.named('kind'),
+          '"ran", "failed" or "refused"',
+        ),
+      },
+    );
   }
 }
 
@@ -63,25 +59,26 @@ final class ToolRan extends ToolResult {
   final List<ToolImage> images;
 }
 
-/// A `ran` result read from [j]. With no images the key is left out, so a
-/// result without them encodes as one did before images existed.
-ToolRan _toolRanFromJson(JsonObject j) {
+/// A `ran` result read from [r], refused at [path]. With no images the key
+/// is left out, so a result without them encodes as one did before images
+/// existed.
+ToolRan _toolRanFromJson(RecordingJsonReader r, FieldPath path) {
   final images = [
     for (final (n, i)
-        in (j.stringsOrNull('images') ?? const <String>[]).indexed)
+        in (r.stringsOrNull('images') ?? const <String>[]).indexed)
       ToolImage.fromBase64(i) ??
           (throw JsonFieldException.at(
-            j.path.named('images').element(n),
+            path.named('images').element(n),
             'base64 PNG, JPEG, GIF or WebP',
           )),
   ];
-  if (j.has('images') && images.isEmpty) {
+  if (r.has('images') && images.isEmpty) {
     throw JsonFieldException.at(
-      j.path.named('images'),
+      path.named('images'),
       'left out when there are none',
     );
   }
-  return ToolRan.withImages(j.string('text'), images);
+  return ToolRan.withImages(r.string('text'), images);
 }
 
 /// The tool ran, or may have partly run, and failed; [text] says what
@@ -124,63 +121,49 @@ sealed class ModelTurn {
   };
 
   factory ModelTurn.fromJson(Object? json) {
-    final turn = objectOf(json, 'a turn');
+    final j = objectOf(json, 'a turn');
     // wire-ok: this is the wire; fromJson pairs with toJson above
-    switch (turn.stringOrNull('kind')) {
-      case 'user':
-        return UserSaid(
-          objectOnly(json, 'a turn', const {'kind', 'text'}).string('text'),
-        );
-      case 'agent':
-        return AgentSaid(
-          objectOnly(json, 'a turn', const {'kind', 'text'}).string('text'),
-        );
-      case 'agentCalledTools':
-        final j = objectOnly(json, 'a turn', const {
-          'kind',
-          'text',
-          'calls',
-          'continuation',
-        });
-        return AgentCalledTools(
-          text: j.string('text'),
-          calls: callsFromJson(j),
-          continuation: continuationFromJson(j),
-        );
-      case 'toolAnswered':
-        final j = objectOnly(json, 'a turn', const {
-          'kind',
-          'callId',
-          'result',
-        });
-        return ToolAnswered(
-          callId: j.parsed('callId', ToolCallId.parse, 'a tool call id'),
-          result: ToolResult.fromJson(j.object('result')),
-        );
-      case 'namedToolsDefined':
-        final j = objectOnly(json, 'a turn', const {'kind', 'names'});
-        final names = [
-          for (final (i, n) in j.strings('names').indexed)
-            ToolName.parse(n) ??
-                (throw JsonFieldException.at(
-                  j.path.named('names').element(i),
-                  'a tool name',
-                )),
-        ];
-        return switch (_namesProblem(names)) {
-          null => NamedToolsDefined(names),
-          final problem => throw JsonFieldException.at(
-            j.path.named('names'),
-            problem,
-          ),
-        };
-      default:
-        throw JsonFieldException.at(
-          turn.path.named('kind'),
-          '"user", "agent", "agentCalledTools", "toolAnswered" or '
-          '"namedToolsDefined"',
-        );
-    }
+    return j.strictly((r) {
+      switch (r.stringOrNull('kind')) {
+        case 'user':
+          return UserSaid(r.string('text'));
+        case 'agent':
+          return AgentSaid(r.string('text'));
+        case 'agentCalledTools':
+          return AgentCalledTools(
+            text: r.string('text'),
+            calls: callsFromJson(r, j.path),
+            continuation: continuationFromJson(r),
+          );
+        case 'toolAnswered':
+          return ToolAnswered(
+            callId: r.parsed('callId', ToolCallId.parse, 'a tool call id'),
+            result: ToolResult.fromJson(r.object('result')),
+          );
+        case 'namedToolsDefined':
+          final names = [
+            for (final (i, n) in r.strings('names').indexed)
+              ToolName.parse(n) ??
+                  (throw JsonFieldException.at(
+                    j.path.named('names').element(i),
+                    'a tool name',
+                  )),
+          ];
+          return switch (_namesProblem(names)) {
+            null => NamedToolsDefined(names),
+            final problem => throw JsonFieldException.at(
+              j.path.named('names'),
+              problem,
+            ),
+          };
+        default:
+          throw JsonFieldException.at(
+            j.path.named('kind'),
+            '"user", "agent", "agentCalledTools", "toolAnswered" or '
+            '"namedToolsDefined"',
+          );
+      }
+    });
   }
 }
 
@@ -335,26 +318,29 @@ final class ModelRequest {
 
   /// [text] read back; a [FormatException] names what is wrong.
   factory ModelRequest.decode(String text) {
-    final j = objectOnly(
+    final j = objectOf(
       decodeJsonRefusingDuplicateKeysAndUnsafeIntegers(text),
       'a model request',
-      const {'tools', 'namedTools', 'turns'},
     );
-    final tools = [for (final t in j.objects('tools')) OfferedTool.fromJson(t)];
-    final namedTools = [
-      for (final t in j.objectsOrNull('namedTools') ?? const <JsonObject>[])
-        OfferedTool.fromJson(t),
-    ];
-    if (j.has('namedTools') && namedTools.isEmpty) {
-      throw JsonFieldException.at(
-        j.path.named('namedTools'),
-        'left out when there are none',
-      );
-    }
-    final turns = [for (final t in j.objects('turns')) ModelTurn.fromJson(t)];
-    return switch (_disclosureProblem(tools, namedTools, turns)) {
-      null => ModelRequest._(tools, namedTools, turns),
-      final problem => throw FormatException(problem),
-    };
+    return j.strictly((r) {
+      final tools = [
+        for (final t in r.objects('tools')) OfferedTool.fromJson(t),
+      ];
+      final namedTools = [
+        for (final t in r.objectsOrNull('namedTools') ?? const <JsonObject>[])
+          OfferedTool.fromJson(t),
+      ];
+      if (r.has('namedTools') && namedTools.isEmpty) {
+        throw JsonFieldException.at(
+          j.path.named('namedTools'),
+          'left out when there are none',
+        );
+      }
+      final turns = [for (final t in r.objects('turns')) ModelTurn.fromJson(t)];
+      return switch (_disclosureProblem(tools, namedTools, turns)) {
+        null => ModelRequest._(tools, namedTools, turns),
+        final problem => throw FormatException(problem),
+      };
+    });
   }
 }
