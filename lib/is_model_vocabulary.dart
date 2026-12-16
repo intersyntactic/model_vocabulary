@@ -7,13 +7,13 @@
 library;
 
 export 'src/effort.dart';
+export 'src/model_call.dart';
 export 'src/model_names.dart' show ModelAndSignIn, ModelName, ModelSignInName;
 export 'src/model_input_item.dart';
 export 'src/model_output.dart';
 export 'src/names.dart';
 export 'src/offered_tool.dart';
 export 'src/plan_usage.dart';
-export 'src/reply_arriving.dart';
 export 'src/stop_reason.dart';
 export 'src/tool_call.dart'
     show

@@ -59,8 +59,10 @@ void main() {
   sign-ins a call goes out under (never the secret, which the driver holds)
   and which model it calls, each made only by `parse`. **`ModelAndSignIn`**
   pairs them.
-- **`ReplyArriving`**: a piece of the model's output as it streams, never
-  recorded.
+- **`ModelCall`**: a sign-in, a model, and the system prompt and request
+  the airlock approved, verbatim, as the JSON sent to a model driver. The
+  driver reports each piece of the output as it streams as a
+  **`ReplyArriving`**, never recorded.
 
 Every `fromJson` is strict: a key it doesn't expect is refused and named.
 - **`Effort`**: how hard a model is asked to work. Open, because providers

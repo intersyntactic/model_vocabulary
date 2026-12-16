@@ -12,8 +12,8 @@
   `items[1].result.images[0]`. An item is something said (`UserSaid`,
   `AgentSaid`, `AgentCalledTools`, `ToolAnswered`) or a marker
   (`NamedToolsDefined`). The case classes keep their names.
-- **Breaking:** `AsksTheModel` and `ModelCall` are gone. Nothing implements
-  or sends them, so the dependency on `is_outcome_vocabulary` is gone too.
+- **Breaking:** `AsksTheModel` is gone. Nothing implements it, and it was
+  the only use of `is_outcome_vocabulary`, so that dependency is gone too.
 
 ## 0.7.2
 

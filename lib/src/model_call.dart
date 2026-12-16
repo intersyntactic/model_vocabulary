@@ -1,0 +1,65 @@
+import 'package:checked_json/checked_json.dart';
+
+import 'model_names.dart';
+import 'object_of.dart';
+
+/// One call to the model, as it is sent to a model driver: the
+/// [signIn] and [model] the airlock decided on, and the [systemPrompt] and
+/// [request] it approved, each the exact bytes, verbatim.
+final class ModelCall {
+  const ModelCall({
+    required this.signIn,
+    required this.model,
+    required this.systemPrompt,
+    required this.request,
+  });
+
+  final ModelSignInName signIn;
+  final ModelName model;
+  final String systemPrompt;
+  final String request;
+
+  JsonObject toJson() => .of({
+    'signIn': signIn.name,
+    'model': model.value,
+    'systemPrompt': systemPrompt,
+    'request': request,
+  });
+
+  /// [json] as a model call; a missing field, a key it doesn't expect, or a
+  /// name that breaks its rule is a [FormatException] naming the field. So
+  /// a field added here must reach every driver before anything sends it.
+  factory ModelCall.fromJson(Object? json) {
+    return objectOf(json, 'a model call').strictly(
+      (r) => ModelCall(
+        signIn: signInFromJson(r),
+        model: modelFromJson(r),
+        systemPrompt: r.string('systemPrompt'),
+        request: r.string('request'),
+      ),
+    );
+  }
+}
+
+/// A piece of the model's reply as it arrives. Never recorded: only the
+/// whole reply, once the call is over, is kept.
+final class ReplyArriving {
+  const ReplyArriving(this.text);
+
+  final String text;
+
+  JsonObject toJson() => .of({'kind': 'replyArriving', 'text': text});
+
+  /// [json] as a piece of a reply; any other kind, or a key it doesn't
+  /// expect, is a [FormatException] naming the field.
+  factory ReplyArriving.fromJson(Object? json) {
+    final j = objectOf(json, 'a piece of a reply');
+    return j.strictly((r) {
+      // wire-ok: this is the wire; fromJson pairs with toJson above
+      if (r.string('kind') != 'replyArriving') {
+        throw JsonFieldException.at(j.path.named('kind'), '"replyArriving"');
+      }
+      return ReplyArriving(r.string('text'));
+    });
+  }
+}
