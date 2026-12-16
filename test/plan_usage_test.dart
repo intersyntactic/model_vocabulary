@@ -78,16 +78,17 @@ void main() {
           'windows': [
             {
               'minutes': 300,
-              'used': 0.25,
               'resetsAt': resets.millisecondsSinceEpoch ~/ 1000,
               'status': 'allowed',
+              'used': 0.25,
             },
             {
               'minutes': 10080,
-              'used': 0.0,
               'resetsAt':
                   resets.add(const Duration(days: 6)).millisecondsSinceEpoch ~/
                   1000,
+              // A whole double is written as the int it equals.
+              'used': 0,
             },
           ],
         }),

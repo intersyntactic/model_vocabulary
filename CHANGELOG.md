@@ -18,6 +18,11 @@
   `replyArriving` is now `modelTextArriving`. It carries only the model's
   text, never a tool call or reasoning, and that text may be narration
   before a tool call rather than an answer.
+- **Breaking:** on `checked_json` ^0.7.0. `JsonObject` is in this package's
+  API. Every `toJson` now writes its keys sorted, and a whole double as the
+  int it equals (`0.0` is `0`), so the `request` text and every encoded
+  value change bytes. A whole number from 2^53 to 1e21, a lone surrogate or
+  noncharacter, and more than a million values are now refused.
 
 ## 0.7.2
 

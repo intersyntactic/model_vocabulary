@@ -34,7 +34,7 @@ sealed class ToolResult {
         'refused' => ToolRefused(r.string('why')),
         _ => throw JsonFieldException.at(
           j.path.named('kind'),
-          '"ran", "failed" or "refused"',
+          const WantedPhrase('"ran", "failed" or "refused"'),
         ),
       },
     );
@@ -69,13 +69,13 @@ ToolRan _toolRanFromJson(RecordingJsonReader r, FieldPath path) {
       ToolImage.fromBase64(i) ??
           (throw JsonFieldException.at(
             path.named('images').element(n),
-            'base64 PNG, JPEG, GIF or WebP',
+            const WantedPhrase('base64 PNG, JPEG, GIF or WebP'),
           )),
   ];
   if (r.has('images') && images.isEmpty) {
     throw JsonFieldException.at(
       path.named('images'),
-      'left out when there are none',
+      const WantedPhrase('left out when there are none'),
     );
   }
   return ToolRan.withImages(r.string('text'), images);
@@ -139,7 +139,11 @@ sealed class ModelInputItem {
           );
         case 'toolAnswered':
           return ToolAnswered(
-            callId: r.parsed('callId', ToolCallId.parse, 'a tool call id'),
+            callId: r.parsed(
+              'callId',
+              ToolCallId.parse,
+              const WantedPhrase('a tool call id'),
+            ),
             result: ToolResult.fromJson(r.object('result')),
           );
         case 'namedToolsDefined':
@@ -148,7 +152,7 @@ sealed class ModelInputItem {
               ToolName.parse(n) ??
                   (throw JsonFieldException.at(
                     j.path.named('names').element(i),
-                    'a tool name',
+                    const WantedPhrase('a tool name'),
                   )),
           ];
           return switch (_namesProblem(names)) {
@@ -161,8 +165,10 @@ sealed class ModelInputItem {
         default:
           throw JsonFieldException.at(
             j.path.named('kind'),
-            '"user", "agent", "agentCalledTools", "toolAnswered" or '
-            '"namedToolsDefined"',
+            const WantedPhrase(
+              '"user", "agent", "agentCalledTools", "toolAnswered" or '
+              '"namedToolsDefined"',
+            ),
           );
       }
     });
@@ -211,7 +217,11 @@ final class NamedToolsDefined extends ModelInputItem {
   NamedToolsDefined(List<ToolName> names)
     : names = switch (_namesProblem(names)) {
         null => List.unmodifiable(names),
-        final problem => throw ArgumentError.value(names, 'names', problem),
+        final problem => throw ArgumentError.value(
+          names,
+          'names',
+          problem.text,
+        ),
       };
 
   final List<ToolName> names;
@@ -219,11 +229,11 @@ final class NamedToolsDefined extends ModelInputItem {
 
 /// What is wrong with [names] as the tools one [NamedToolsDefined] defines,
 /// or null when nothing is: there is at least one, and none twice.
-String? _namesProblem(List<ToolName> names) {
-  if (names.isEmpty) return 'not empty';
+WantedPhrase? _namesProblem(List<ToolName> names) {
+  if (names.isEmpty) return const WantedPhrase('not empty');
   final seen = <ToolName>{};
   for (final n in names) {
-    if (!seen.add(n)) return 'a tool listed twice';
+    if (!seen.add(n)) return const WantedPhrase('a tool listed twice');
   }
   return null;
 }
@@ -335,7 +345,7 @@ final class ModelRequest {
       if (r.has('namedTools') && namedTools.isEmpty) {
         throw JsonFieldException.at(
           j.path.named('namedTools'),
-          'left out when there are none',
+          const WantedPhrase('left out when there are none'),
         );
       }
       final items = [

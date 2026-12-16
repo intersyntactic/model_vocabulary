@@ -61,8 +61,8 @@ void main() {
     test('writes camelCase keys, the schema as it is', () {
       expect(
         jsonEncode(tool.toJson()),
-        '{"name":"fetch_page","description":"Fetch a page.",'
-        '"inputSchema":{"type":"object","properties":{"url":{"type":"string"}}}}',
+        '{"description":"Fetch a page.","inputSchema":{"properties":'
+        '{"url":{"type":"string"}},"type":"object"},"name":"fetch_page"}',
       );
     });
 

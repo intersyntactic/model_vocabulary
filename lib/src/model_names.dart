@@ -78,9 +78,12 @@ final class ModelAndSignIn {
 }
 
 /// [r]'s `signIn`, refused when it isn't a model sign-in's name.
-ModelSignInName signInFromJson(RecordingJsonReader r) =>
-    r.parsed('signIn', ModelSignInName.parse, 'a model sign-in');
+ModelSignInName signInFromJson(RecordingJsonReader r) => r.parsed(
+  'signIn',
+  ModelSignInName.parse,
+  const WantedPhrase('a model sign-in'),
+);
 
 /// [r]'s `model`, refused when it isn't a model's id.
 ModelName modelFromJson(RecordingJsonReader r) =>
-    r.parsed('model', ModelName.parse, 'a model id');
+    r.parsed('model', ModelName.parse, const WantedPhrase('a model id'));

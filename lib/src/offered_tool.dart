@@ -26,7 +26,11 @@ final class OfferedTool {
   factory OfferedTool.fromJson(JsonObject j) {
     return j.strictly(
       (r) => OfferedTool(
-        name: r.parsed('name', ToolName.parse, 'a tool name'),
+        name: r.parsed(
+          'name',
+          ToolName.parse,
+          const WantedPhrase('a tool name'),
+        ),
         description: r.string('description'),
         inputSchema: r.object('inputSchema'),
       ),

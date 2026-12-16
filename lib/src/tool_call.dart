@@ -142,9 +142,17 @@ final class ToolCall {
   factory ToolCall.fromJson(Object? json) {
     return objectOf(json, 'a tool call').strictly(
       (r) => ToolCall(
-        id: r.parsed('id', ToolCallId.parse, 'a tool call id'),
+        id: r.parsed(
+          'id',
+          ToolCallId.parse,
+          const WantedPhrase('a tool call id'),
+        ),
         name: CalledToolName.fromSent(r.string('name')),
-        input: r.parsed('input', ToolInput.parse, 'a JSON object as text'),
+        input: r.parsed(
+          'input',
+          ToolInput.parse,
+          const WantedPhrase('a JSON object as text'),
+        ),
       ),
     );
   }
@@ -160,10 +168,17 @@ List<ToolCall> nonEmptyCalls(List<ToolCall> calls) => calls.isEmpty
 List<ToolCall> callsFromJson(RecordingJsonReader r, FieldPath path) {
   final calls = [for (final c in r.objects('calls')) ToolCall.fromJson(c)];
   return calls.isEmpty
-      ? throw JsonFieldException.at(path.named('calls'), 'not empty')
+      ? throw JsonFieldException.at(
+          path.named('calls'),
+          const WantedPhrase('not empty'),
+        )
       : calls;
 }
 
 /// [r]'s optional `continuation`.
 ProviderContinuation? continuationFromJson(RecordingJsonReader r) =>
-    r.parsedOrNull('continuation', ProviderContinuation.parse, 'JSON as text');
+    r.parsedOrNull(
+      'continuation',
+      ProviderContinuation.parse,
+      const WantedPhrase('JSON as text'),
+    );
