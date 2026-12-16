@@ -7,7 +7,7 @@ import 'object_of.dart';
 /// API's `call_…`), echoed back with its result and compared byte for byte.
 ///
 /// Loose on purpose: we never mint these, only echo them, so a rule
-/// stricter than the provider's could only refuse a real reply. Any text
+/// stricter than the provider's could only refuse a real output. Any text
 /// of 1 to 1,024 characters with no control characters.
 final class ToolCallId {
   const ToolCallId._(this.value);
@@ -36,7 +36,7 @@ final class ToolCallId {
 /// The name a model called a tool by, which may not be one it was offered,
 /// nor even one that could be offered. Whether a [WellFormedName] was
 /// offered is the caller's to look up; either way an unknown name is
-/// answered, never a reason to refuse the whole reply.
+/// answered, never a reason to refuse the whole output.
 sealed class CalledToolName {
   const CalledToolName();
 
@@ -150,8 +150,8 @@ final class ToolCall {
   }
 }
 
-/// [calls] as a list that can't be empty or changed: a turn or reply that
-/// proposes tools proposes at least one.
+/// [calls] as a list that can't be empty or changed: an input item or an
+/// output that proposes tools proposes at least one.
 List<ToolCall> nonEmptyCalls(List<ToolCall> calls) => calls.isEmpty
     ? throw ArgumentError.value(calls, 'calls', 'no calls')
     : List.unmodifiable(calls);

@@ -1,9 +1,9 @@
 name: is_model_vocabulary
 description: >-
   The words a call to a language model is described in: the tools it is
-  offered, the calls it proposes, the turns of the conversation, what it
-  replies, and why it stopped. No provider's JSON, and no dart:io.
-version: 0.7.2
+  offered, the calls it proposes, the input items of a request, what it
+  outputs, and why it stopped. No provider's JSON, and no dart:io.
+version: 0.8.0
 repository: https://github.com/intersyntactic/model_vocabulary
 
 environment:
@@ -11,7 +11,6 @@ environment:
 
 dependencies:
   checked_json: ^0.6.0
-  is_outcome_vocabulary: ^0.4.0
 
 dev_dependencies:
   analyzer: ^14.7.0

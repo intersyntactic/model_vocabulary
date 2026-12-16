@@ -96,58 +96,6 @@ void main() {
     });
   });
 
-  group('ModelCall', () {
-    const request = '{"tools":[],"turns":[{"kind":"user","text":"hello"}]}';
-    final call = ModelCall(
-      signIn: signIn,
-      model: model,
-      systemPrompt: 'be terse',
-      request: request,
-    );
-
-    test('is {signIn, model, systemPrompt, request}', () {
-      expect(jsonDecode(jsonEncode(call.toJson())), {
-        'signIn': 'anthropic-api',
-        'model': 'claude-opus-5-5',
-        'systemPrompt': 'be terse',
-        'request': request,
-      });
-    });
-
-    test('reads back with the request byte for byte', () {
-      final back = ModelCall.fromJson(jsonDecode(jsonEncode(call.toJson())));
-      expect(back.signIn, signIn);
-      expect(back.model, model);
-      expect(back.systemPrompt, 'be terse');
-      expect(back.request, request);
-    });
-
-    test('refuses a missing field, a key it does not expect, or a '
-        'non-object', () {
-      for (final bad in <Object?>[
-        {
-          'signIn': 'anthropic-api',
-          'model': 'claude-opus-5-5',
-          'systemPrompt': 'be terse',
-        },
-        {
-          'signIn': 'anthropic-api',
-          'model': 'claude-opus-5-5',
-          'systemPrompt': 'be terse',
-          'request': 'hello',
-          'caller': 'x',
-        },
-        'not an object',
-      ]) {
-        expect(
-          () => ModelCall.fromJson(bad),
-          throwsFormatException,
-          reason: '$bad',
-        );
-      }
-    });
-  });
-
   group('read from a value that knows its path', () {
     test('a refusal inside names the whole path', () {
       for (final (text, path) in [
