@@ -14,6 +14,10 @@
   (`NamedToolsDefined`). The case classes keep their names.
 - **Breaking:** `AsksTheModel` is gone. Nothing implements it, and it was
   the only use of `is_outcome_vocabulary`, so that dependency is gone too.
+- **Breaking:** `ReplyArriving` is now `ModelTextArriving`, and its wire kind
+  `replyArriving` is now `modelTextArriving`. It carries only the model's
+  text, never a tool call or reasoning, and that text may be narration
+  before a tool call rather than an answer.
 
 ## 0.7.2
 

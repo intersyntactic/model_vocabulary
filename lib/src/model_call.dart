@@ -41,25 +41,29 @@ final class ModelCall {
   }
 }
 
-/// A piece of the model's reply as it arrives. Never recorded: only the
-/// whole reply, once the call is over, is kept.
-final class ReplyArriving {
-  const ReplyArriving(this.text);
+/// A piece of the model's text as it streams: text only, never a tool call
+/// or reasoning. Never recorded: only the whole output, once the call is
+/// over, is kept.
+final class ModelTextArriving {
+  const ModelTextArriving(this.text);
 
   final String text;
 
-  JsonObject toJson() => .of({'kind': 'replyArriving', 'text': text});
+  JsonObject toJson() => .of({'kind': 'modelTextArriving', 'text': text});
 
-  /// [json] as a piece of a reply; any other kind, or a key it doesn't
+  /// [json] as a piece of the model's text; any other kind, or a key it doesn't
   /// expect, is a [FormatException] naming the field.
-  factory ReplyArriving.fromJson(Object? json) {
-    final j = objectOf(json, 'a piece of a reply');
+  factory ModelTextArriving.fromJson(Object? json) {
+    final j = objectOf(json, "a piece of the model's text");
     return j.strictly((r) {
       // wire-ok: this is the wire; fromJson pairs with toJson above
-      if (r.string('kind') != 'replyArriving') {
-        throw JsonFieldException.at(j.path.named('kind'), '"replyArriving"');
+      if (r.string('kind') != 'modelTextArriving') {
+        throw JsonFieldException.at(
+          j.path.named('kind'),
+          '"modelTextArriving"',
+        );
       }
-      return ReplyArriving(r.string('text'));
+      return ModelTextArriving(r.string('text'));
     });
   }
 }
