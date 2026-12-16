@@ -153,9 +153,9 @@ final class PlanWindow {
 }
 
 /// How much of the person's plan is used, as the provider last reported it
-/// with one reply.
+/// with one output.
 ///
-/// A provider may report only when something changes, so a reply without
+/// A provider may report only when something changes, so an output without
 /// one says nothing about the plan, not that it is unlimited. Which plan it
 /// is follows from the sign-in the call went out as.
 final class PlanUsage {

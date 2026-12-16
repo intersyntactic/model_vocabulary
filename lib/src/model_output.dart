@@ -26,7 +26,7 @@ final class ModelUsage {
 
   /// What counts against [contextWindow]: [input] and [cacheRead] (already
   /// in context) plus whatever this call newly wrote into the cache.
-  /// Never [output]: a reply's tokens leave with the reply, not the
+  /// Never [output]: an output's tokens leave with the output, not the
   /// context.
   int get context => input + cacheRead + (cacheCreation ?? 0);
 
@@ -66,41 +66,41 @@ final class ModelUsage {
 
 /// What one model call answered, recorded once as its outcome.
 ///
-/// A closed set, so every reader says which it means: a cut-off reply isn't
+/// A closed set, so every reader says which it means: a cut-off output isn't
 /// the model's full word, and a proposal of tools isn't its last.
-sealed class ModelReply {
-  const ModelReply({required this.text, this.usage, this.planUsage});
+sealed class ModelOutput {
+  const ModelOutput({required this.text, this.usage, this.planUsage});
 
-  /// The model's text: whole if [FinishedReply], only as far as the call
-  /// got if [CutOffReply], what it said before its calls if
+  /// The model's text: whole if [FinishedModelOutput], only as far as the call
+  /// got if [CutOffModelOutput], what it said before its calls if
   /// [ProposedToolCalls].
   final String text;
 
   /// What the call spent, when the driver can report it. Null for a
-  /// driver that can't, and for every reply recorded before usage existed.
+  /// driver that can't, and for every output recorded before usage existed.
   final ModelUsage? usage;
 
-  /// The latest plan state the provider reported with this reply; null
+  /// The latest plan state the provider reported with this output; null
   /// when it reported none, which a provider that reports only on a change
   /// often does.
   final PlanUsage? planUsage;
 
-  /// The reply's JSON. A finished reply with neither usage is a bare
-  /// string, as every reply was before usage existed. `planUsage` is left
-  /// out when null, so a reply without one encodes as it did before; a
-  /// reader older than it refuses a reply that carries one.
+  /// The output's JSON. A finished output with neither usage is a bare
+  /// string, as every output was before usage existed. `planUsage` is left
+  /// out when null, so an output without one encodes as it did before; a
+  /// reader older than it refuses an output that carries one.
   ///
   /// A [ProposedToolCalls] nests under `proposedToolCalls`, with no `text`
   /// beside it: a reader built before it existed reads any object with a
-  /// `text` as a finished reply, so it has to fail on this one instead.
+  /// `text` as a finished output, so it has to fail on this one instead.
   Object? toJson() => switch (this) {
-    FinishedReply(:final text, usage: null, planUsage: null) => text,
-    FinishedReply(:final text, :final usage, :final planUsage) ||
-    CutOffReply(:final text, :final usage, :final planUsage) => {
+    FinishedModelOutput(:final text, usage: null, planUsage: null) => text,
+    FinishedModelOutput(:final text, :final usage, :final planUsage) ||
+    CutOffModelOutput(:final text, :final usage, :final planUsage) => {
       'text': text,
       'usage': ?usage?.toJson(),
       'planUsage': ?planUsage?.toJson(),
-      if (this is CutOffReply) 'incomplete': true,
+      if (this is CutOffModelOutput) 'incomplete': true,
     },
     ProposedToolCalls(
       :final text,
@@ -120,14 +120,14 @@ sealed class ModelReply {
       },
   };
 
-  static ModelReply fromJson(Object? json) {
+  static ModelOutput fromJson(Object? json) {
     final bare = switch (json) {
       final String s => s,
       JsonString(:final value) => value,
       _ => null,
     };
-    if (bare != null) return FinishedReply(text: bare);
-    final outer = objectOf(json, 'a model reply');
+    if (bare != null) return FinishedModelOutput(text: bare);
+    final outer = objectOf(json, 'a model output');
     if (outer.has('proposedToolCalls')) {
       return outer.strictly((o) {
         final j = objectOf(o.value('proposedToolCalls'), 'proposed tool calls');
@@ -147,8 +147,8 @@ sealed class ModelReply {
       final usage = _usage(r);
       final planUsage = _planUsage(r);
       return r.booleanOrNull('incomplete') ?? false
-          ? CutOffReply(text: text, usage: usage, planUsage: planUsage)
-          : FinishedReply(text: text, usage: usage, planUsage: planUsage);
+          ? CutOffModelOutput(text: text, usage: usage, planUsage: planUsage)
+          : FinishedModelOutput(text: text, usage: usage, planUsage: planUsage);
     });
   }
 
@@ -163,20 +163,24 @@ sealed class ModelReply {
   }
 }
 
-/// The model was done: [text] is its whole reply.
-final class FinishedReply extends ModelReply {
-  const FinishedReply({required super.text, super.usage, super.planUsage});
+/// The model was done: [text] is its whole output.
+final class FinishedModelOutput extends ModelOutput {
+  const FinishedModelOutput({
+    required super.text,
+    super.usage,
+    super.planUsage,
+  });
 }
 
 /// The call ran and spent tokens, but [text] ends before the model was
 /// done.
-final class CutOffReply extends ModelReply {
-  const CutOffReply({required super.text, super.usage, super.planUsage});
+final class CutOffModelOutput extends ModelOutput {
+  const CutOffModelOutput({required super.text, super.usage, super.planUsage});
 }
 
 /// The model stopped to have [calls] run, never none, and waits for their
 /// results; nothing has run. [text] is what it said first, possibly empty.
-final class ProposedToolCalls extends ModelReply {
+final class ProposedToolCalls extends ModelOutput {
   ProposedToolCalls({
     required super.text,
     required List<ToolCall> calls,

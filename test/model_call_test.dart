@@ -68,14 +68,15 @@ void main() {
     });
   });
 
-  group('ReplyArriving', () {
+  group('ModelTextArriving', () {
     test('keeps the JSON it had as a kind of Progress', () {
-      expect(jsonDecode(jsonEncode(const ReplyArriving('Hel').toJson())), {
-        'kind': 'replyArriving',
+      expect(jsonDecode(jsonEncode(const ModelTextArriving('Hel').toJson())), {
+        'kind': 'modelTextArriving',
         'text': 'Hel',
       });
       expect(
-        ReplyArriving.fromJson({'kind': 'replyArriving', 'text': 'lo'}).text,
+        ModelTextArriving.fromJson({'kind': 'modelTextArriving', 'text': 'lo'})
+            .text,
         'lo',
       );
     });
@@ -83,12 +84,12 @@ void main() {
     test('refuses another kind, or a key it does not expect', () {
       for (final bad in <Object?>[
         {'kind': 'printed', 'text': 'a line'},
-        {'kind': 'replyArriving', 'text': 'a', 'seq': 1},
-        {'kind': 'replyArriving'},
+        {'kind': 'modelTextArriving', 'text': 'a', 'seq': 1},
+        {'kind': 'modelTextArriving'},
         'not an object',
       ]) {
         expect(
-          () => ReplyArriving.fromJson(bad),
+          () => ModelTextArriving.fromJson(bad),
           throwsFormatException,
           reason: '$bad',
         );
@@ -97,7 +98,7 @@ void main() {
   });
 
   group('ModelCall', () {
-    const request = '{"tools":[],"turns":[{"kind":"user","text":"hello"}]}';
+    const request = '{"tools":[],"items":[{"kind":"user","text":"hello"}]}';
     final call = ModelCall(
       signIn: signIn,
       model: model,

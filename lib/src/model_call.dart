@@ -1,11 +1,9 @@
 import 'package:checked_json/checked_json.dart';
-import 'package:is_outcome_vocabulary/is_outcome_vocabulary.dart';
 
 import 'model_names.dart';
-import 'model_reply.dart';
 import 'object_of.dart';
 
-/// One call to the model, as it is sent to whatever [AsksTheModel]: the
+/// One call to the model, as it is sent to a model driver: the
 /// [signIn] and [model] the airlock decided on, and the [systemPrompt] and
 /// [request] it approved, each the exact bytes, verbatim.
 final class ModelCall {
@@ -43,46 +41,29 @@ final class ModelCall {
   }
 }
 
-/// A piece of the model's reply as it arrives. Never recorded: only the
-/// whole reply, once the call is over, is kept.
-final class ReplyArriving {
-  const ReplyArriving(this.text);
+/// A piece of the model's text as it streams: text only, never a tool call
+/// or reasoning. Never recorded: only the whole output, once the call is
+/// over, is kept.
+final class ModelTextArriving {
+  const ModelTextArriving(this.text);
 
   final String text;
 
-  JsonObject toJson() => .of({'kind': 'replyArriving', 'text': text});
+  JsonObject toJson() => .of({'kind': 'modelTextArriving', 'text': text});
 
-  /// [json] as a piece of a reply; any other kind, or a key it doesn't
+  /// [json] as a piece of the model's text; any other kind, or a key it doesn't
   /// expect, is a [FormatException] naming the field.
-  factory ReplyArriving.fromJson(Object? json) {
-    final j = objectOf(json, 'a piece of a reply');
+  factory ModelTextArriving.fromJson(Object? json) {
+    final j = objectOf(json, "a piece of the model's text");
     return j.strictly((r) {
       // wire-ok: this is the wire; fromJson pairs with toJson above
-      if (r.string('kind') != 'replyArriving') {
-        throw JsonFieldException.at(j.path.named('kind'), '"replyArriving"');
+      if (r.string('kind') != 'modelTextArriving') {
+        throw JsonFieldException.at(
+          j.path.named('kind'),
+          '"modelTextArriving"',
+        );
       }
-      return ReplyArriving(r.string('text'));
+      return ModelTextArriving(r.string('text'));
     });
   }
-}
-
-/// Calls the model. Holds every model sign-in: the model is outside the
-/// station, so the loop that proposes a call reaches it only through here,
-/// never directly. [systemPrompt] and [request] are each the exact bytes
-/// the airlock has approved, verbatim; [report] is given each
-/// [ReplyArriving] piece as it streams, never recorded, until the whole
-/// [ModelReply] is. A reply cut off or proposing tools is still [Ran]:
-/// tokens were spent and a reply came back.
-///
-/// When [request] itself names a model, that name must be [model], or the
-/// driver refuses without calling: the airlock decided on [model], so the
-/// logbook must not show one thing decided and another called.
-abstract interface class AsksTheModel {
-  Future<Outcome<ModelReply>> askTheModel(
-    ModelSignInName signIn,
-    ModelName model,
-    String systemPrompt,
-    String request, {
-    required void Function(ReplyArriving piece) report,
-  });
 }

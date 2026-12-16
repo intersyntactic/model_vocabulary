@@ -22,14 +22,14 @@ void main() {
     ],
   );
 
-  ModelReply roundTrip(ModelReply reply) =>
-      ModelReply.fromJson(jsonDecode(jsonEncode(reply.toJson())));
+  ModelOutput roundTrip(ModelOutput reply) =>
+      ModelOutput.fromJson(jsonDecode(jsonEncode(reply.toJson())));
 
   group('PlanUsage', () {
     test('round-trips on every kind of reply', () {
       for (final reply in [
-        FinishedReply(text: 'done', planUsage: plan()),
-        CutOffReply(text: 'do', planUsage: plan()),
+        FinishedModelOutput(text: 'done', planUsage: plan()),
+        CutOffModelOutput(text: 'do', planUsage: plan()),
         ProposedToolCalls(
           text: '',
           calls: [
@@ -47,23 +47,26 @@ void main() {
     });
 
     test('a reply without one encodes as before', () {
-      expect(const FinishedReply(text: 'done').toJson(), 'done');
+      expect(const FinishedModelOutput(text: 'done').toJson(), 'done');
       expect(
-        const FinishedReply(text: 'done', planUsage: null).toJson(),
+        const FinishedModelOutput(text: 'done', planUsage: null).toJson(),
         'done',
       );
       expect(
-        jsonEncode(const CutOffReply(text: 'do').toJson()),
+        jsonEncode(const CutOffModelOutput(text: 'do').toJson()),
         '{"text":"do","incomplete":true}',
       );
     });
 
     test('a finished reply with only plan usage is an object', () {
-      final json = FinishedReply(text: 'done', planUsage: plan()).toJson();
+      final json = FinishedModelOutput(
+        text: 'done',
+        planUsage: plan(),
+      ).toJson();
       expect(json, isA<Map<String, Object?>>());
       expect(
-        roundTrip(FinishedReply(text: 'done', planUsage: plan())),
-        isA<FinishedReply>(),
+        roundTrip(FinishedModelOutput(text: 'done', planUsage: plan())),
+        isA<FinishedModelOutput>(),
       );
     });
 

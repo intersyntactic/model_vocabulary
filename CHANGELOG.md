@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.8.0
+
+- **Breaking:** `ModelReply` is now `ModelOutput`, `FinishedReply` is
+  `FinishedModelOutput` and `CutOffReply` is `CutOffModelOutput`. The model's
+  answer is its output; a post is what the agent sends into a conversation.
+  The JSON is unchanged, except that a refusal names `a model output`.
+- **Breaking:** `ModelTurn` is now `ModelInputItem`, and
+  `ModelRequest.turns` is now `ModelRequest.items`. In the `request` text
+  the key `turns` is now `items`, so refusals read
+  `items[1].result.images[0]`. An item is something said (`UserSaid`,
+  `AgentSaid`, `AgentCalledTools`, `ToolAnswered`) or a marker
+  (`NamedToolsDefined`). The case classes keep their names.
+- **Breaking:** `AsksTheModel` is gone. Nothing implements it, and it was
+  the only use of `is_outcome_vocabulary`, so that dependency is gone too.
+- **Breaking:** `ReplyArriving` is now `ModelTextArriving`, and its wire kind
+  `replyArriving` is now `modelTextArriving`. It carries only the model's
+  text, never a tool call or reasoning, and that text may be narration
+  before a tool call rather than an answer.
+
 ## 0.7.2
 
 - Every decoder reads through `JsonObject.strictly`, so the fields it reads
