@@ -422,8 +422,8 @@ void main() {
         jsonEncode(
           const FinishedModelOutput(text: 'hi', usage: usage).toJson(),
         ),
-        '{"text":"hi","usage":{"input":1,"cacheRead":2,"output":3,'
-        '"cacheCreation":null,"contextWindow":null}}',
+        '{"text":"hi","usage":{"cacheCreation":null,"cacheRead":2,'
+        '"contextWindow":null,"input":1,"output":3}}',
       );
       expect(
         jsonEncode(const CutOffModelOutput(text: 'h').toJson()),

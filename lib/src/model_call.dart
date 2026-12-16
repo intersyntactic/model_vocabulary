@@ -60,7 +60,7 @@ final class ModelTextArriving {
       if (r.string('kind') != 'modelTextArriving') {
         throw JsonFieldException.at(
           j.path.named('kind'),
-          '"modelTextArriving"',
+          const WantedPhrase('"modelTextArriving"'),
         );
       }
       return ModelTextArriving(r.string('text'));

@@ -65,13 +65,20 @@ final class ModelEfforts {
   });
 
   factory ModelEfforts.fromJson(JsonObject j) {
-    return ModelEfforts([
-      for (final (i, w) in j.strings('levels').indexed)
-        Effort.parse(w) ??
-            (throw JsonFieldException.at(
-              j.path.named('levels').element(i),
-              'an effort level',
-            )),
-    ], byDefault: j.parsedOrNull('default', Effort.parse, 'a level'));
+    return ModelEfforts(
+      [
+        for (final (i, w) in j.strings('levels').indexed)
+          Effort.parse(w) ??
+              (throw JsonFieldException.at(
+                j.path.named('levels').element(i),
+                const WantedPhrase('an effort level'),
+              )),
+      ],
+      byDefault: j.parsedOrNull(
+        'default',
+        Effort.parse,
+        const WantedPhrase('a level'),
+      ),
+    );
   }
 }

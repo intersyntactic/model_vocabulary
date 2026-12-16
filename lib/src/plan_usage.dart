@@ -110,7 +110,11 @@ final class PlanWindow {
         throw FormatException('a plan window: $problem');
       }
       return PlanWindow._(
-        r.parsedOrNull('limit', PlanLimitName.parse, 'a limit name'),
+        r.parsedOrNull(
+          'limit',
+          PlanLimitName.parse,
+          const WantedPhrase('a limit name'),
+        ),
         length,
         used,
         switch (r.integerOrNull('resetsAt')) {
@@ -119,10 +123,14 @@ final class PlanWindow {
             DateTime.fromMillisecondsSinceEpoch(s * 1000, isUtc: true),
           _ => throw JsonFieldException.at(
             j.path.named('resetsAt'),
-            'a time a DateTime holds',
+            const WantedPhrase('a time a DateTime holds'),
           ),
         },
-        r.parsedOrNull('status', PlanStatus.parse, 'a plan status'),
+        r.parsedOrNull(
+          'status',
+          PlanStatus.parse,
+          const WantedPhrase('a plan status'),
+        ),
       );
     });
   }
@@ -193,7 +201,11 @@ final class PlanUsage {
         throw FormatException('plan usage: $problem');
       }
       return PlanUsage._(
-        r.parsedOrNull('status', PlanStatus.parse, 'a plan status'),
+        r.parsedOrNull(
+          'status',
+          PlanStatus.parse,
+          const WantedPhrase('a plan status'),
+        ),
         List.unmodifiable(windows),
       );
     });
