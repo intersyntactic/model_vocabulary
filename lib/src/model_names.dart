@@ -2,16 +2,16 @@ import 'package:checked_json/checked_json.dart';
 
 import 'object_of.dart';
 
-/// One of the person's model sign-ins, by name, such as `anthropic-api`.
+/// One of the person's model accounts, by name, such as `anthropic-api`.
 /// Never the secret: the driver holds that, so it reaches neither a tool
 /// nor the logbook.
-final class ModelSignInName {
-  const ModelSignInName._(this.name);
+final class ModelAccountName {
+  const ModelAccountName._(this.name);
 
-  /// [raw] as a model sign-in's name, or null unless it is lowercase
+  /// [raw] as a model account's name, or null unless it is lowercase
   /// letters, digits, `-` and `_`, starting with a letter or digit.
-  static ModelSignInName? parse(String raw) =>
-      _rule.hasMatch(raw) ? ModelSignInName._(raw) : null;
+  static ModelAccountName? parse(String raw) =>
+      _rule.hasMatch(raw) ? ModelAccountName._(raw) : null;
 
   static final _rule = RegExp(r'^[a-z0-9][a-z0-9_-]*$');
 
@@ -19,7 +19,7 @@ final class ModelSignInName {
 
   @override
   bool operator ==(Object other) =>
-      other is ModelSignInName && other.name == name;
+      other is ModelAccountName && other.name == name;
 
   @override
   int get hashCode => name.hashCode;
@@ -48,40 +48,43 @@ final class ModelName {
   String toString() => value;
 }
 
-/// A [model] and the [signIn] it is called under, such as a starting
+/// A [model] and the [account] it is called under, such as a starting
 /// model a trajectory begins with.
-final class ModelAndSignIn {
-  const ModelAndSignIn({required this.signIn, required this.model});
+final class ModelAndAccount {
+  const ModelAndAccount({required this.account, required this.model});
 
-  final ModelSignInName signIn;
+  final ModelAccountName account;
   final ModelName model;
 
-  JsonObject toJson() => .of({'signIn': signIn.name, 'model': model.value});
+  JsonObject toJson() => .of({'account': account.name, 'model': model.value});
 
-  /// [json] as a model and sign-in; a key it doesn't expect, or a name that
+  /// [json] as a model and account; a key it doesn't expect, or a name that
   /// breaks its rule, is a [FormatException] naming the field.
-  factory ModelAndSignIn.fromJson(Object? json) {
-    return objectOf(json, 'a model and sign-in').strictly(
-      (r) => ModelAndSignIn(signIn: signInFromJson(r), model: modelFromJson(r)),
+  factory ModelAndAccount.fromJson(Object? json) {
+    return objectOf(json, 'a model and account').strictly(
+      (r) =>
+          ModelAndAccount(account: accountFromJson(r), model: modelFromJson(r)),
     );
   }
 
   @override
   bool operator ==(Object other) =>
-      other is ModelAndSignIn && other.signIn == signIn && other.model == model;
+      other is ModelAndAccount &&
+      other.account == account &&
+      other.model == model;
 
   @override
-  int get hashCode => Object.hash(signIn, model);
+  int get hashCode => Object.hash(account, model);
 
   @override
-  String toString() => '$model under $signIn';
+  String toString() => '$model under $account';
 }
 
-/// [r]'s `signIn`, refused when it isn't a model sign-in's name.
-ModelSignInName signInFromJson(RecordingJsonReader r) => r.parsed(
-  'signIn',
-  ModelSignInName.parse,
-  const WantedPhrase('a model sign-in'),
+/// [r]'s `account`, refused when it isn't a model account's name.
+ModelAccountName accountFromJson(RecordingJsonReader r) => r.parsed(
+  'account',
+  ModelAccountName.parse,
+  const WantedPhrase('a model account'),
 );
 
 /// [r]'s `model`, refused when it isn't a model's id.

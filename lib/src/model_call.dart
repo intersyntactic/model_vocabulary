@@ -4,23 +4,23 @@ import 'model_names.dart';
 import 'object_of.dart';
 
 /// One call to the model, as it is sent to a model driver: the
-/// [signIn] and [model] the airlock decided on, and the [systemPrompt] and
+/// [account] and [model] the airlock decided on, and the [systemPrompt] and
 /// [request] it approved, each the exact bytes, verbatim.
 final class ModelCall {
   const ModelCall({
-    required this.signIn,
+    required this.account,
     required this.model,
     required this.systemPrompt,
     required this.request,
   });
 
-  final ModelSignInName signIn;
+  final ModelAccountName account;
   final ModelName model;
   final String systemPrompt;
   final String request;
 
   JsonObject toJson() => .of({
-    'signIn': signIn.name,
+    'account': account.name,
     'model': model.value,
     'systemPrompt': systemPrompt,
     'request': request,
@@ -32,7 +32,7 @@ final class ModelCall {
   factory ModelCall.fromJson(Object? json) {
     return objectOf(json, 'a model call').strictly(
       (r) => ModelCall(
-        signIn: signInFromJson(r),
+        account: accountFromJson(r),
         model: modelFromJson(r),
         systemPrompt: r.string('systemPrompt'),
         request: r.string('request'),

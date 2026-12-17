@@ -165,7 +165,7 @@ final class PlanWindow {
 ///
 /// A provider may report only when something changes, so an output without
 /// one says nothing about the plan, not that it is unlimited. Which plan it
-/// is follows from the sign-in the call went out as.
+/// is follows from the account the call went out as.
 final class PlanUsage {
   PlanUsage._(this.status, this.windows);
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.0
+
+- **Breaking:** a model sign-in is now a model account, so "sign-in" no
+  longer means two things across the vocabularies. `ModelSignInName` is now
+  `ModelAccountName`, and `ModelAndSignIn` is now `ModelAndAccount`.
+  `ModelAndAccount.signIn` and `ModelCall.signIn` are now `.account`, and the
+  JSON key `signIn` is now `account` in both. The names themselves are the
+  same strings, so `anthropic-api` stays `anthropic-api`.
+
 ## 0.8.0
 
 - **Breaking:** `ModelReply` is now `ModelOutput`, `FinishedReply` is
