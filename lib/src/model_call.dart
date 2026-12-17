@@ -1,4 +1,5 @@
 import 'package:checked_json/checked_json.dart';
+import 'package:is_account_vocabulary/is_account_vocabulary.dart';
 
 import 'model_names.dart';
 import 'object_of.dart';
@@ -14,7 +15,7 @@ final class ModelCall {
     required this.request,
   });
 
-  final ModelAccountName account;
+  final Account account;
   final ModelName model;
   final String systemPrompt;
   final String request;

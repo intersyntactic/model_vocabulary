@@ -55,10 +55,10 @@ void main() {
   a request nobody but the provider can read: the airlock's hash keeps it
   intact, but an audit of what was sent can't read what it says.
 
-- **`ModelAccountName`** and **`ModelName`**: which of the person's model
-  accounts a call goes out under (never the secret, which the driver holds)
-  and which model it calls, each made only by `parse`. **`ModelAndAccount`**
-  pairs them.
+- **`ModelName`**: which model a call goes to, made only by `parse`.
+  **`ModelAndAccount`** pairs it with the `Account` from
+  [is_account_vocabulary](https://pub.dev/packages/is_account_vocabulary)
+  that the call goes out under (never the secret, which the driver holds).
 - **`ModelCall`**: an account, a model, and the system prompt and request
   the airlock approved, verbatim, as the JSON sent to a model driver. The
   driver reports each piece of the output as it streams as a

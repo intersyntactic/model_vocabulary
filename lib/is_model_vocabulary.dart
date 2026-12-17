@@ -8,7 +8,7 @@ library;
 
 export 'src/effort.dart';
 export 'src/model_call.dart';
-export 'src/model_names.dart' show ModelAccountName, ModelAndAccount, ModelName;
+export 'src/model_names.dart' show ModelAndAccount, ModelName;
 export 'src/model_input_item.dart';
 export 'src/model_output.dart';
 export 'src/names.dart';
