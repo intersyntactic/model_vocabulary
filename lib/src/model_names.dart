@@ -1,32 +1,7 @@
 import 'package:checked_json/checked_json.dart';
+import 'package:is_account_vocabulary/is_account_vocabulary.dart';
 
 import 'object_of.dart';
-
-/// One of the person's model accounts, by name, such as `anthropic-api`.
-/// Never the secret: the driver holds that, so it reaches neither a tool
-/// nor the logbook.
-final class ModelAccountName {
-  const ModelAccountName._(this.name);
-
-  /// [raw] as a model account's name, or null unless it is lowercase
-  /// letters, digits, `-` and `_`, starting with a letter or digit.
-  static ModelAccountName? parse(String raw) =>
-      _rule.hasMatch(raw) ? ModelAccountName._(raw) : null;
-
-  static final _rule = RegExp(r'^[a-z0-9][a-z0-9_-]*$');
-
-  final String name;
-
-  @override
-  bool operator ==(Object other) =>
-      other is ModelAccountName && other.name == name;
-
-  @override
-  int get hashCode => name.hashCode;
-
-  @override
-  String toString() => name;
-}
 
 /// A model this machine can call, by id, such as `claude-opus-5-5`.
 final class ModelName {
@@ -53,7 +28,7 @@ final class ModelName {
 final class ModelAndAccount {
   const ModelAndAccount({required this.account, required this.model});
 
-  final ModelAccountName account;
+  final Account account;
   final ModelName model;
 
   JsonObject toJson() => .of({'account': account.name, 'model': model.value});
@@ -80,12 +55,9 @@ final class ModelAndAccount {
   String toString() => '$model under $account';
 }
 
-/// [r]'s `account`, refused when it isn't a model account's name.
-ModelAccountName accountFromJson(RecordingJsonReader r) => r.parsed(
-  'account',
-  ModelAccountName.parse,
-  const WantedPhrase('a model account'),
-);
+/// [r]'s `account`, refused when it isn't an account's name.
+Account accountFromJson(RecordingJsonReader r) =>
+    r.parsed('account', Account.parse, const WantedPhrase('an account'));
 
 /// [r]'s `model`, refused when it isn't a model's id.
 ModelName modelFromJson(RecordingJsonReader r) =>

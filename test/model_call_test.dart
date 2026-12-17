@@ -1,25 +1,13 @@
 import 'dart:convert';
 
 import 'package:checked_json/checked_json.dart';
+import 'package:is_account_vocabulary/is_account_vocabulary.dart';
 import 'package:is_model_vocabulary/is_model_vocabulary.dart';
 import 'package:test/test.dart';
 
 void main() {
-  final account = ModelAccountName.parse('anthropic-api')!;
+  final account = Account.parse('anthropic-api')!;
   final model = ModelName.parse('claude-opus-5-5')!;
-
-  group('ModelAccountName', () {
-    test('takes lowercase letters, digits, - and _', () {
-      expect(ModelAccountName.parse('anthropic-api')?.name, 'anthropic-api');
-      expect(ModelAccountName.parse('seat_2'), isNotNull);
-    });
-
-    test('refuses anything else', () {
-      for (final raw in ['', 'Not Valid', '-leading', 'a.b', 'ANTHROPIC']) {
-        expect(ModelAccountName.parse(raw), isNull, reason: raw);
-      }
-    });
-  });
 
   group('ModelName', () {
     test('takes any id without whitespace', () {

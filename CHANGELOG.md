@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.0
+
+- **Breaking:** `ModelAccountName` is gone. `ModelAndAccount.account` and
+  `ModelCall.account` are `Account` from `is_account_vocabulary`, which this
+  package now depends on and does not re-export. The name rule and the JSON
+  are the same as in 0.9.0, except that a refused name is now `an account`.
+
 ## 0.9.0
 
 - **Breaking:** a model sign-in is now a model account, so "sign-in" no
