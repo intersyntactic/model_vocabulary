@@ -3,11 +3,12 @@
 The words a call to a language model is described in: the tools it is
 offered and the calls it proposes, the input items of a request, what it
 outputs and spends, how hard it is asked to work, and why it stopped. No
-provider's JSON, and no `dart:io`. It depends only on `checked_json`.
+provider's JSON, and no `dart:io`. It depends on `checked_json`,
+`is_account_vocabulary` and `is_content_id`.
 
 The model only ever *proposes* a call. A driver returns the proposal, and
-the caller runs the action (after the airlock decides) and sends the result
-back as an input item. No driver runs a tool.
+the caller runs the action (after the flight director decides) and sends
+the result back as an input item. No driver runs a tool.
 
 ```dart
 import 'package:is_model_vocabulary/is_model_vocabulary.dart';
@@ -38,10 +39,18 @@ void main() {
   call, with an optional `ProviderContinuation`), `ToolAnswered`, whose
   `ToolResult` is `ToolRan`, `ToolFailed` or `ToolRefused`, or
   `NamedToolsDefined`. `ToolRefused` means nothing ran.
+- **`ImageInToolResult`**: an image in a `ToolRan`, shown or withheld. A
+  `ToolImage` is shown: its bytes, as canonical base64, with the
+  `ImageFormat` read from them. A `WithheldImage` stands for one that was
+  shown before: only its `id` (the sha256 of its bytes, an `ObjectId` from
+  [is_content_id](https://pub.dev/packages/is_content_id)) and its format,
+  made only from the `ToolImage` it replaces. Its `placeholder` is the text
+  every driver gives the model in the image's place, naming the id so the
+  model can ask to see it again.
 - **`ModelRequest`**: the `tools` the model is shown in full, the
   `namedTools` it knows only by name, and the input `items` so far, encoded to
-  the `request` text the airlock hashes. Equal requests encode to equal
-  bytes, so a replay matches. A named tool still carries its whole
+  the `request` text the flight director checks by sha256. Equal requests
+  encode to equal bytes, so a replay matches. A named tool still carries its whole
   definition; a `NamedToolsDefined` item says where some become defined.
   How a driver carries that out is its own business: Anthropic's can send
   them all up front with `defer_loading` and add them with `tool_addition`,
@@ -52,16 +61,17 @@ void main() {
   (the model stopped to have tools run), each with its `ModelUsage`.
 - **`ProviderContinuation`**: provider items a call must be followed by,
   such as encrypted reasoning, echoed back unchanged. It is the one part of
-  a request nobody but the provider can read: the airlock's hash keeps it
-  intact, but an audit of what was sent can't read what it says.
+  a request nobody but the provider can read: the flight director's sha256
+  check keeps it intact, but an audit of what was sent can't read what it
+  says.
 
 - **`ModelName`**: which model a call goes to, made only by `parse`.
   **`ModelAndAccount`** pairs it with the `Account` from
   [is_account_vocabulary](https://pub.dev/packages/is_account_vocabulary)
   that the call goes out under (never the secret, which the driver holds).
 - **`ModelCall`**: an account, a model, and the system prompt and request
-  the airlock approved, verbatim, as the JSON sent to a model driver. The
-  driver reports each piece of the output as it streams as a
+  the flight director granted, verbatim, as the JSON sent to a model
+  driver. The driver reports each piece of the output as it streams as a
   **`ModelTextArriving`**, never recorded.
 
 Every `fromJson` is strict: a key it doesn't expect is refused and named.

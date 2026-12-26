@@ -184,8 +184,9 @@ void main() {
         (
           '{"tools":[],"items":[{"kind":"user","text":"a"},'
               '{"kind":"toolAnswered","callId":"t",'
-              '"result":{"kind":"ran","text":"a","images":["aGk="]}}]}',
-          'items[1].result.images[0]',
+              '"result":{"kind":"ran","text":"a",'
+              '"images":[{"kind":"shown","base64":"aGk="}]}}]}',
+          'items[1].result.images[0].base64',
         ),
         ('{"tools":[],"items":[{"kind":"shout","text":"a"}]}', 'items[0].kind'),
         (

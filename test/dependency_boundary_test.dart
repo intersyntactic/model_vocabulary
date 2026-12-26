@@ -27,15 +27,18 @@ Iterable<StringLiteral> directiveUris(String source) sync* {
   }
 }
 
-/// A vocabulary may depend only on other vocabularies and `checked_json`.
+/// A vocabulary may depend only on other vocabularies, `checked_json` and
+/// the leaf type package `is_content_id`.
 bool _allowedPackage(String name) =>
-    name.endsWith('_vocabulary') || name == 'checked_json';
+    name.endsWith('_vocabulary') ||
+    name == 'checked_json' ||
+    name == 'is_content_id';
 
 bool _allowed(String target) {
   final uri = Uri.parse(target);
   return switch (uri.scheme) {
     // dart:convert does no IO, and a model request is JSON text whose
-    // exact bytes the airlock hashes.
+    // exact bytes the flight director checks by sha256.
     'dart' => target == 'dart:core' || target == 'dart:convert',
     'package' => _allowedPackage(uri.pathSegments.first),
     '' => !uri.isAbsolute && !uri.pathSegments.contains('..'),

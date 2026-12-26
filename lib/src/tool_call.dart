@@ -71,8 +71,8 @@ final class IllFormedName extends CalledToolName {
 
 /// The input the model sent with a call, kept as the JSON text the driver
 /// encoded it to once, and never encoded again: every hop after the driver
-/// passes these exact bytes, which is what the airlock approved and what a
-/// replay has to repeat.
+/// passes these exact bytes, which is what the flight director granted and
+/// what a replay has to repeat.
 final class ToolInput {
   const ToolInput._(this.text);
 
@@ -102,9 +102,9 @@ final class ToolInput {
 /// encrypted `reasoning` items, kept as their exact JSON text and echoed
 /// back unchanged.
 ///
-/// The only part of a request no one but the provider can read: the
-/// airlock's hash covers its integrity, but an operator auditing what was
-/// sent cannot read what it says.
+/// The only part of a request no one but the provider can read: the flight
+/// director's sha256 check covers its integrity, but an operator auditing
+/// what was sent cannot read what it says.
 final class ProviderContinuation {
   const ProviderContinuation._(this.text);
 
