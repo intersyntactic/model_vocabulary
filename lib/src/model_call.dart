@@ -45,6 +45,7 @@ final class ModelCall {
 /// A piece of the model's text as it streams: text only, never a tool call
 /// or reasoning. Never recorded: only the whole output, once the call is
 /// over, is kept.
+@Deprecated('Write each piece to the logbook as a ModelTextPiece.')
 final class ModelTextArriving {
   const ModelTextArriving(this.text);
 
