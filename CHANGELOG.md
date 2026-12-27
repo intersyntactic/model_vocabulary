@@ -2,15 +2,15 @@
 
 ## 0.11.1
 
-- **`ModelTextPiece`** and **`ModelTextRetracted`**: the logbook entries a
-  model driver writes to stream a call's text, `model-text-piece` and
-  `model-text-retracted`. Each holds a `StreamPosition` and the `decision`
-  that allowed the call; `proposed` is the position's `call`, so the JSON
-  has no key of its own for it. A piece's text is never empty.
+- **`ModelTextPiece`** and **`ModelTextRetracted`**, the cases of the sealed
+  `ModelTextStreamEntry`: the logbook entries a model driver writes to stream
+  a call's text, `model-text-piece` and `model-text-retracted`. Each holds
+  `proposed`, `decision`, the driver process's `TakeNonce` and a `seq`
+  counted from 0 under it. A run's first entry is a retraction, so a piece's
+  `seq` is at least 1; a piece's text is never empty.
 - **Deprecated:** `ModelTextArriving`, which those replace.
-- Adds dependencies on `is_conversation_vocabulary` ^0.17.0, for
-  `StreamPosition`, `is_logbook_vocabulary` ^0.11.0 and `is_node_vocabulary`
-  ^0.1.1, none re-exported.
+- Adds dependencies on `is_logbook_vocabulary` ^0.11.0 and
+  `is_node_vocabulary` ^0.1.0, neither re-exported.
 
 ## 0.11.0
 

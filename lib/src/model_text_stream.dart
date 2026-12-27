@@ -1,128 +1,181 @@
 import 'package:checked_json/checked_json.dart';
-import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
-    show StreamPosition;
 import 'package:is_logbook_vocabulary/is_logbook_vocabulary.dart';
 import 'package:is_node_vocabulary/is_node_vocabulary.dart' show EntryId;
 
-/// A piece of a model call's text, written by the model driver while the
-/// model is still answering, for the flight director to grant out to the
-/// stream's destination.
+/// What a model driver writes to the logbook while a model call is still
+/// answering: a piece of its text ([ModelTextPiece]), or the withdrawal of
+/// all of it so far ([ModelTextRetracted]).
 ///
-/// Its [position] names the call by the id of the proposal that made it, so
-/// [proposed] is read from there and cannot disagree with it.
-final class ModelTextPiece {
-  const ModelTextPiece._(this.position, this.decision, this.text);
+/// Every field is the driver's own claim, for the flight director to check
+/// before anything goes out.
+sealed class ModelTextStreamEntry {
+  const ModelTextStreamEntry._({
+    required this.proposed,
+    required this.decision,
+    required this.nonce,
+    required this.seq,
+  });
 
-  /// [text] at [position] of the call [decision] allowed, or null when
-  /// [text] is empty.
+  /// The proposal that made the call.
+  final EntryId proposed;
+
+  /// The flight director's decision that allowed the call.
+  final EntryId decision;
+
+  /// Which driver process wrote this, so a rerun's entries are told apart
+  /// from those of the run before it.
+  final TakeNonce nonce;
+
+  /// This entry's place among those written under [nonce], from 0. Not the
+  /// place the destination is given: the flight director counts what it
+  /// grants itself.
+  final int seq;
+
+  JsonObject toJson() => .of({
+    'proposed': proposed.hex,
+    'decision': decision.hex,
+    'nonce': nonce.hex,
+    'seq': seq,
+    ...switch (this) {
+      ModelTextPiece(:final text) => {'text': text},
+      ModelTextRetracted() => const <String, Object?>{},
+    },
+  });
+}
+
+/// The text that arrived since the entry before it.
+///
+/// Its [seq] is never 0: a run's first entry is a [ModelTextRetracted],
+/// which clears whatever an earlier run left.
+final class ModelTextPiece extends ModelTextStreamEntry {
+  const ModelTextPiece._({
+    required super.proposed,
+    required super.decision,
+    required super.nonce,
+    required super.seq,
+    required this.text,
+  }) : super._();
+
+  /// Null when [text] is empty or [seq] is below 1.
   static ModelTextPiece? of({
-    required StreamPosition position,
+    required EntryId proposed,
     required EntryId decision,
+    required TakeNonce nonce,
+    required int seq,
     required String text,
-  }) => text.isEmpty ? null : ModelTextPiece._(position, decision, text);
+  }) => text.isEmpty || seq < 1
+      ? null
+      : ModelTextPiece._(
+          proposed: proposed,
+          decision: decision,
+          nonce: nonce,
+          seq: seq,
+          text: text,
+        );
 
-  /// The kind of the logbook entry a model driver writes it as.
+  /// The kind of the logbook entry it is written as.
   static final SenderWritableKind kind = Kind.parse(
     'model-text-piece',
   )!; // a kind's letters
 
-  final StreamPosition position;
-
-  /// The flight director's decision that allowed the call.
-  final EntryId decision;
-
-  /// The text that arrived since the previous piece.
   final String text;
 
-  /// The proposal that made the call.
-  EntryId get proposed => position.call;
-
-  JsonObject toJson() => .of({
-    'position': position.toJson(),
-    'decision': decision.hex,
-    'text': text,
-  });
-
-  factory ModelTextPiece.fromJson(JsonObject j) =>
-      // wire-ok: this is the wire; fromJson pairs with toJson above
-      j.strictly(
-        (r) =>
-            ModelTextPiece.of(
-              position: _positionOf(r.object('position')),
-              decision: _decisionOf(r),
-              text: r.string('text'),
-            ) ??
-            (throw JsonFieldException.at(
-              j.path.named('text'),
-              const WantedPhrase('some text'),
-            )),
-      );
+  factory ModelTextPiece.fromJson(JsonObject j) => j.strictly(
+    (r) => ModelTextPiece._(
+      proposed: _proposed(r),
+      decision: _decision(r),
+      nonce: _nonce(r),
+      seq: _seqFrom(1, r, j.path),
+      text: switch (r.string('text')) {
+        '' => throw JsonFieldException.at(
+          j.path.named('text'),
+          const WantedPhrase('some text'),
+        ),
+        final text => text,
+      },
+    ),
+  );
 
   @override
   bool operator ==(Object other) =>
       other is ModelTextPiece &&
-      other.position == position &&
+      other.proposed == proposed &&
       other.decision == decision &&
+      other.nonce == nonce &&
+      other.seq == seq &&
       other.text == text;
 
   @override
-  int get hashCode => Object.hash(position, decision, text);
+  int get hashCode => Object.hash(proposed, decision, nonce, seq, text);
 }
 
-/// Every piece of a model call's text written so far is withdrawn: the
-/// receiver drops what it has shown for the call. It takes the next place in
-/// the call's stream, as a piece does.
-final class ModelTextRetracted {
-  const ModelTextRetracted({required this.position, required this.decision});
+/// All of the call's text so far is withdrawn, whichever run wrote it. Every
+/// run starts with one, at [seq] 0.
+final class ModelTextRetracted extends ModelTextStreamEntry {
+  const ModelTextRetracted._({
+    required super.proposed,
+    required super.decision,
+    required super.nonce,
+    required super.seq,
+  }) : super._();
 
-  /// The kind of the logbook entry a model driver writes it as.
+  /// Null when [seq] is negative.
+  static ModelTextRetracted? of({
+    required EntryId proposed,
+    required EntryId decision,
+    required TakeNonce nonce,
+    required int seq,
+  }) => seq < 0
+      ? null
+      : ModelTextRetracted._(
+          proposed: proposed,
+          decision: decision,
+          nonce: nonce,
+          seq: seq,
+        );
+
+  /// The kind of the logbook entry it is written as.
   static final SenderWritableKind kind = Kind.parse(
     'model-text-retracted',
   )!; // a kind's letters
 
-  final StreamPosition position;
-
-  /// The flight director's decision that allowed the call.
-  final EntryId decision;
-
-  /// The proposal that made the call.
-  EntryId get proposed => position.call;
-
-  JsonObject toJson() =>
-      .of({'position': position.toJson(), 'decision': decision.hex});
-
-  factory ModelTextRetracted.fromJson(JsonObject j) =>
-      // wire-ok: this is the wire; fromJson pairs with toJson above
-      j.strictly(
-        (r) => ModelTextRetracted(
-          position: _positionOf(r.object('position')),
-          decision: _decisionOf(r),
-        ),
-      );
+  factory ModelTextRetracted.fromJson(JsonObject j) => j.strictly(
+    (r) => ModelTextRetracted._(
+      proposed: _proposed(r),
+      decision: _decision(r),
+      nonce: _nonce(r),
+      seq: _seqFrom(0, r, j.path),
+    ),
+  );
 
   @override
   bool operator ==(Object other) =>
       other is ModelTextRetracted &&
-      other.position == position &&
-      other.decision == decision;
+      other.proposed == proposed &&
+      other.decision == decision &&
+      other.nonce == nonce &&
+      other.seq == seq;
 
   @override
-  int get hashCode => Object.hash(position, decision);
+  int get hashCode => Object.hash(proposed, decision, nonce, seq);
 }
 
-StreamPosition _positionOf(JsonObject j) => j.strictly((r) {
-  final call = r.parsed(
-    'call',
-    EntryId.parse,
-    const WantedPhrase('an entry id'),
-  );
-  final seq = r.integer('seq');
-  return StreamPosition.of(call, seq) ??
-      (throw JsonFieldException.at(
-        j.path.named('seq'),
-        const WantedPhrase('a whole number from 0'),
-      ));
-});
+EntryId _proposed(RecordingJsonReader r) =>
+    r.parsed('proposed', EntryId.parse, const WantedPhrase('an entry id'));
 
-EntryId _decisionOf(RecordingJsonReader r) =>
+EntryId _decision(RecordingJsonReader r) =>
     r.parsed('decision', EntryId.parse, const WantedPhrase('an entry id'));
+
+TakeNonce _nonce(RecordingJsonReader r) =>
+    r.parsed('nonce', TakeNonce.parse, const WantedPhrase('a take nonce'));
+
+int _seqFrom(int first, RecordingJsonReader r, FieldPath path) {
+  final seq = r.integer('seq');
+  if (seq >= first) return seq;
+  throw JsonFieldException.at(
+    path.named('seq'),
+    first == 0
+        ? const WantedPhrase('a whole number from 0')
+        : const WantedPhrase('a whole number from 1'),
+  );
+}

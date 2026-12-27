@@ -1,138 +1,123 @@
 import 'dart:convert';
 
 import 'package:checked_json/checked_json.dart';
-import 'package:is_conversation_vocabulary/is_conversation_vocabulary.dart'
-    show StreamPosition;
+import 'package:is_logbook_vocabulary/is_logbook_vocabulary.dart';
 import 'package:is_model_vocabulary/is_model_vocabulary.dart';
 import 'package:is_node_vocabulary/is_node_vocabulary.dart' show EntryId;
 import 'package:test/test.dart';
 
 void main() {
-  final callHex = 'a' * 64;
-  final decisionHex = 'b' * 64;
-  final call = EntryId.parse(callHex)!;
-  final decision = EntryId.parse(decisionHex)!;
-  StreamPosition at(int seq) => StreamPosition.of(call, seq)!;
+  final proposed = EntryId.parse('a' * 64)!;
+  final decision = EntryId.parse('b' * 64)!;
+  final nonce = TakeNonce.parse('c' * 32)!;
+  final retractedJson = {
+    'proposed': 'a' * 64,
+    'decision': 'b' * 64,
+    'nonce': 'c' * 32,
+    'seq': 0,
+  };
+  final pieceJson = {...retractedJson, 'seq': 1, 'text': 'Hel'};
+
+  ModelTextPiece? piece({int seq = 1, String text = 'Hel'}) =>
+      ModelTextPiece.of(
+        proposed: proposed,
+        decision: decision,
+        nonce: nonce,
+        seq: seq,
+        text: text,
+      );
+  ModelTextRetracted? retracted({int seq = 0}) => ModelTextRetracted.of(
+    proposed: proposed,
+    decision: decision,
+    nonce: nonce,
+    seq: seq,
+  );
 
   Matcher refusedAt(String path) => throwsA(
     isA<JsonFieldException>().having((e) => '${e.path}', 'path', path),
   );
 
-  group('ModelTextPiece', () {
-    final piece = ModelTextPiece.of(
-      position: at(3),
-      decision: decision,
-      text: 'Hel',
-    )!;
-    final json = {
-      'position': {'call': callHex, 'seq': 3},
-      'decision': decisionHex,
-      'text': 'Hel',
-    };
-
-    test('is {position, decision, text} and reads back', () {
-      expect(jsonDecode(jsonEncode(piece.toJson())), json);
-      final back = ModelTextPiece.fromJson(JsonObject.of(json));
-      expect(back, piece);
-      expect(back.proposed, call);
-    });
-
-    test('is never empty', () {
-      expect(
-        ModelTextPiece.of(position: at(0), decision: decision, text: ''),
-        isNull,
-      );
-      expect(
-        () => ModelTextPiece.fromJson(JsonObject.of({...json, 'text': ''})),
-        refusedAt('text'),
-      );
-    });
-
-    test('keeps whitespace, which is text', () {
-      final newline = ModelTextPiece.of(
-        position: at(0),
-        decision: decision,
-        text: '\n',
-      )!;
-      expect(ModelTextPiece.fromJson(newline.toJson()).text, '\n');
-    });
-
-    test('refuses a bad id or place, naming it', () {
-      for (final (bad, path) in [
-        ({...json, 'decision': 'B' * 64}, 'decision'),
-        (
-          {
-            ...json,
-            'position': {'call': 'x', 'seq': 0},
-          },
-          'position.call',
-        ),
-        (
-          {
-            ...json,
-            'position': {'call': callHex, 'seq': -1},
-          },
-          'position.seq',
-        ),
-        (
-          {
-            ...json,
-            'position': {'call': callHex, 'seq': 1.5},
-          },
-          'position.seq',
-        ),
-      ]) {
-        expect(
-          () => ModelTextPiece.fromJson(JsonObject.of(bad)),
-          refusedAt(path),
-          reason: '$bad',
-        );
-      }
-    });
-
-    test('refuses a key it does not expect, at either level', () {
-      for (final bad in [
-        {...json, 'proposed': callHex},
-        {
-          ...json,
-          'position': {'call': callHex, 'seq': 3, 'to': 'elsewhere'},
-        },
-      ]) {
-        expect(
-          () => ModelTextPiece.fromJson(JsonObject.of(bad)),
-          throwsFormatException,
-          reason: '$bad',
-        );
-      }
-    });
+  test('a piece is {proposed, decision, nonce, seq, text} and reads back', () {
+    expect(jsonDecode(jsonEncode(piece()!.toJson())), pieceJson);
+    expect(ModelTextPiece.fromJson(JsonObject.of(pieceJson)), piece());
   });
 
-  group('ModelTextRetracted', () {
-    final json = {
-      'position': {'call': callHex, 'seq': 4},
-      'decision': decisionHex,
-    };
+  test('a retraction is a piece without text and reads back', () {
+    expect(jsonDecode(jsonEncode(retracted()!.toJson())), retractedJson);
+    expect(
+      ModelTextRetracted.fromJson(JsonObject.of(retractedJson)),
+      retracted(),
+    );
+  });
 
-    test('is {position, decision} and reads back', () {
-      final retracted = ModelTextRetracted(position: at(4), decision: decision);
-      expect(jsonDecode(jsonEncode(retracted.toJson())), json);
-      final back = ModelTextRetracted.fromJson(JsonObject.of(json));
-      expect(back, retracted);
-      expect(back.proposed, call);
-    });
+  test('a piece is never empty, but whitespace is text', () {
+    expect(piece(text: ''), isNull);
+    expect(
+      () => ModelTextPiece.fromJson(JsonObject.of({...pieceJson, 'text': ''})),
+      refusedAt('text'),
+    );
+    expect(ModelTextPiece.fromJson(piece(text: '\n')!.toJson()).text, '\n');
+  });
 
-    test('refuses text, so a piece never reads as a retraction', () {
+  test('only a retraction is first under a nonce', () {
+    expect(piece(seq: 0), isNull);
+    expect(
+      () => ModelTextPiece.fromJson(JsonObject.of({...pieceJson, 'seq': 0})),
+      refusedAt('seq'),
+    );
+    expect(retracted(seq: 4)!.seq, 4);
+    expect(retracted(seq: -1), isNull);
+    expect(
+      () => ModelTextRetracted.fromJson(
+        JsonObject.of({...retractedJson, 'seq': -1}),
+      ),
+      refusedAt('seq'),
+    );
+  });
+
+  test('names the field it refuses', () {
+    for (final (key, bad) in [
+      ('proposed', 'A' * 64),
+      ('decision', 'b' * 63),
+      ('nonce', 'c' * 64),
+      ('seq', 1.5),
+    ]) {
+      expect(
+        () => ModelTextPiece.fromJson(JsonObject.of({...pieceJson, key: bad})),
+        refusedAt(key),
+        reason: key,
+      );
       expect(
         () => ModelTextRetracted.fromJson(
-          JsonObject.of({...json, 'text': 'Hel'}),
+          JsonObject.of({...retractedJson, key: bad}),
         ),
-        throwsFormatException,
+        refusedAt(key),
+        reason: key,
       );
-    });
+    }
+  });
+
+  test('neither reads as the other, nor with a key it does not expect', () {
+    expect(
+      () => ModelTextRetracted.fromJson(JsonObject.of(pieceJson)),
+      throwsFormatException,
+    );
+    expect(
+      () =>
+          ModelTextPiece.fromJson(JsonObject.of({...retractedJson, 'seq': 1})),
+      throwsFormatException,
+    );
+    expect(
+      () => ModelTextPiece.fromJson(
+        JsonObject.of({...pieceJson, 'to': 'elsewhere'}),
+      ),
+      throwsFormatException,
+    );
   });
 
   test('each is its own logbook kind', () {
-    expect('${ModelTextPiece.kind}', contains('model-text-piece'));
-    expect('${ModelTextRetracted.kind}', contains('model-text-retracted'));
+    expect(ModelTextPiece.kind, Kind.parse('model-text-piece'));
+    expect(ModelTextRetracted.kind, Kind.parse('model-text-retracted'));
+    expect(ModelTextPiece.kind, isNot(ModelTextRetracted.kind));
   });
 }
