@@ -79,8 +79,8 @@ void main() {
   is still answering: the text that arrived since the last entry, or the
   withdrawal of all of the call's text so far. Each names the call's
   `proposed` and `decision`, the `nonce` of the driver process writing it,
-  and its `seq` under that nonce. A run starts with a retraction at 0, so a
-  piece's `seq` is at least 1. Writing one sends nothing: the flight
+  and its `seq` among that call's entries under that nonce. A run of a call
+  starts with a retraction at 0, so a piece's `seq` is at least 1. Writing one sends nothing: the flight
   director decides what goes out, and in what order.
 
 Every `fromJson` is strict: a key it doesn't expect is refused.

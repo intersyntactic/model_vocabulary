@@ -59,6 +59,17 @@ void main() {
     expect(ModelTextPiece.fromJson(piece(text: '\n')!.toJson()).text, '\n');
   });
 
+  test(
+    'a piece is text that can be written: no half pair, no noncharacter',
+    () {
+      for (final bad in ['hi \ud83d', '\ude00', 'a\uffff']) {
+        expect(piece(text: bad), isNull);
+      }
+      final whole = piece(text: 'hi \u{1F600}')!;
+      expect(ModelTextPiece.fromJson(whole.toJson()), whole);
+    },
+  );
+
   test('only a retraction is first under a nonce', () {
     expect(piece(seq: 0), isNull);
     expect(

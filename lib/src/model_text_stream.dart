@@ -26,9 +26,10 @@ sealed class ModelTextStreamEntry {
   /// from those of the run before it.
   final TakeNonce nonce;
 
-  /// This entry's place among those written under [nonce], from 0. Not the
-  /// place the destination is given: the flight director counts what it
-  /// grants itself.
+  /// This entry's place among those written for [decision] under [nonce],
+  /// from 0. A driver process has one nonce for every call it serves, so it
+  /// counts each call's entries apart. Not the place the destination is
+  /// given: the flight director counts what it grants itself.
   final int seq;
 
   JsonObject toJson() => .of({
@@ -45,8 +46,8 @@ sealed class ModelTextStreamEntry {
 
 /// The text that arrived since the entry before it.
 ///
-/// Its [seq] is never 0: a run's first entry is a [ModelTextRetracted],
-/// which clears whatever an earlier run left.
+/// Its [seq] is never 0: a run's first entry for a call is a
+/// [ModelTextRetracted], which clears whatever an earlier run left.
 final class ModelTextPiece extends ModelTextStreamEntry {
   const ModelTextPiece._({
     required super.proposed,
@@ -56,14 +57,18 @@ final class ModelTextPiece extends ModelTextStreamEntry {
     required this.text,
   }) : super._();
 
-  /// Null when [text] is empty or [seq] is below 1.
+  /// Null when [seq] is below 1, or when [text] is empty or is not
+  /// [isInterchangeText]. A model's text can arrive with a surrogate pair
+  /// split between two chunks, so a driver holds back the first half until
+  /// the second arrives, and passes what still can't be written through
+  /// [replaceNonInterchangeCharacters].
   static ModelTextPiece? of({
     required EntryId proposed,
     required EntryId decision,
     required TakeNonce nonce,
     required int seq,
     required String text,
-  }) => text.isEmpty || seq < 1
+  }) => text.isEmpty || !isInterchangeText(text) || seq < 1
       ? null
       : ModelTextPiece._(
           proposed: proposed,
@@ -110,7 +115,7 @@ final class ModelTextPiece extends ModelTextStreamEntry {
 }
 
 /// All of the call's text so far is withdrawn, whichever run wrote it. Every
-/// run starts with one, at [seq] 0.
+/// run of a call starts with one, at [seq] 0.
 final class ModelTextRetracted extends ModelTextStreamEntry {
   const ModelTextRetracted._({
     required super.proposed,

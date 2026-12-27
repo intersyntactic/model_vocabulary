@@ -6,9 +6,11 @@
   `ModelTextStreamEntry`: the logbook entries a model driver writes to stream
   a call's text, `model-text-piece` and `model-text-retracted`. Each holds
   `proposed`, `decision`, the driver process's `TakeNonce` and a `seq`
-  counted from 0 under it. A run's first entry is a retraction, so a piece's
-  `seq` is at least 1; a piece's text is never empty.
+  counted from 0 for each call under it. A run of a call starts with a
+  retraction, so a piece's `seq` is at least 1. A piece's text is never
+  empty and never holds half a surrogate pair or a noncharacter.
 - **Deprecated:** `ModelTextArriving`, which those replace.
+- Needs `checked_json` ^0.7.5.
 - Adds dependencies on `is_logbook_vocabulary` ^0.11.0 and
   `is_node_vocabulary` ^0.1.0, neither re-exported.
 
