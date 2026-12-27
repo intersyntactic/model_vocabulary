@@ -18,7 +18,7 @@ sealed class ToolResult {
     ToolRan(:final text, :final images) => .of({
       'kind': 'ran',
       'text': text,
-      if (images.isNotEmpty) 'images': [for (final i in images) i.base64Text],
+      if (images.isNotEmpty) 'images': [for (final i in images) i.toJson()],
     }),
     ToolFailed(:final text) => .of({'kind': 'failed', 'text': text}),
     ToolRefused(:final why) => .of({'kind': 'refused', 'why': why}),
@@ -41,36 +41,32 @@ sealed class ToolResult {
   }
 }
 
-/// The tool ran and answered [text] and [images], often none.
+/// The tool ran and answered [text] and [images], often none, each shown
+/// or withheld.
 ///
-/// The images ride inside the request text, as base64, so the airlock's
-/// hash of that text covers every image that leaves the machine.
+/// A shown image rides inside the request text, as base64, so the flight
+/// director's sha256 check of that text covers every image that leaves the
+/// machine.
 final class ToolRan extends ToolResult {
   /// An answer of [text] alone.
   const ToolRan(String text) : this._(text, const []);
 
   /// An answer of [text] and [images].
-  ToolRan.withImages(String text, List<ToolImage> images)
+  ToolRan.withImages(String text, List<ImageInToolResult> images)
     : this._(text, List.unmodifiable(images));
 
   const ToolRan._(this.text, this.images);
 
   final String text;
-  final List<ToolImage> images;
+  final List<ImageInToolResult> images;
 }
 
 /// A `ran` result read from [r], refused at [path]. With no images the key
-/// is left out, so a result without them encodes as one did before images
-/// existed.
+/// is left out.
 ToolRan _toolRanFromJson(RecordingJsonReader r, FieldPath path) {
   final images = [
-    for (final (n, i)
-        in (r.stringsOrNull('images') ?? const <String>[]).indexed)
-      ToolImage.fromBase64(i) ??
-          (throw JsonFieldException.at(
-            path.named('images').element(n),
-            const WantedPhrase('base64 PNG, JPEG, GIF or WebP'),
-          )),
+    for (final i in r.objectsOrNull('images') ?? const <JsonObject>[])
+      ImageInToolResult.fromJson(i),
   ];
   if (r.has('images') && images.isEmpty) {
     throw JsonFieldException.at(
@@ -212,7 +208,7 @@ final class ToolAnswered extends ModelInputItem {
 
 /// From this item on, the model is shown the full definitions of [names],
 /// never none, which until now it knew only by name. It grants nothing: what
-/// a tool may do is still the airlock's to decide.
+/// a tool may do is still the flight director's to decide.
 final class NamedToolsDefined extends ModelInputItem {
   NamedToolsDefined(List<ToolName> names)
     : names = switch (_namesProblem(names)) {
@@ -284,7 +280,8 @@ String? _disclosureProblem(
 /// What a model call's `request` text holds: the [tools] the model is shown
 /// in full, the [namedTools] it is told only the names of and may ask to
 /// have defined, and the input [items] so far. Tools ride inside it so the
-/// airlock's hash of `request` covers what leaves the machine.
+/// flight director's sha256 check of `request` covers what leaves the
+/// machine.
 ///
 /// A named tool carries its whole definition all the same: a driver may
 /// have to send it up front and only mark it hidden. Which named tools are

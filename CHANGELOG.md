@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.11.0
+
+- **Breaking:** an image in a `ToolRan` is an `ImageInToolResult`, shown
+  (`ToolImage`) or withheld (`WithheldImage`), so an agent loop can show the
+  model an image once and give later calls only its id. `ToolRan.images` is
+  a `List<ImageInToolResult>`, and `ToolRan.withImages` takes one; a
+  `List<ToolImage>` still fits it. A driver now switches on each image.
+- **`WithheldImage`** holds the image's `id`, the sha256 of its bytes as
+  `is_content_id`'s `ObjectId`, and its `ImageFormat`. It is made only by
+  `WithheldImage.of(toolImage)` or read back from JSON. `placeholder` is the
+  text a driver gives the model in its place.
+- **`ToolImage.id`** is the sha256 of its bytes, and
+  **`ImageFormat.parse`** reads a media type back.
+- **Breaking (JSON):** each entry of a ran result's `images` is an object:
+  `{"kind":"shown","base64":…}` or
+  `{"kind":"withheld","id":<hex>,"format":<media type>}`.
+- Adds a dependency on `is_content_id` ^0.2.1, not re-exported.
+- **Breaking:** `ModelEfforts.fromJson` is strict, as every other
+  `fromJson` here already was: a key it doesn't expect is refused.
+
 ## 0.10.0
 
 - **Breaking:** `ModelAccountName` is gone. `ModelAndAccount.account` and

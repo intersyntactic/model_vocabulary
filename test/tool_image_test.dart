@@ -1,5 +1,9 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
+import 'package:checked_json/checked_json.dart';
+
+import 'package:is_content_id/is_content_id.dart';
 import 'package:is_model_vocabulary/is_model_vocabulary.dart';
 import 'package:test/test.dart';
 
@@ -86,8 +90,11 @@ void main() {
     ToolResult roundTrip(ToolResult r) =>
         ToolResult.fromJson(jsonDecode(jsonEncode(r.toJson())));
 
-    test('round-trips', () {
-      final images = [ToolImage.fromBytes(png)!, ToolImage.fromBytes(jpeg)!];
+    test('round-trips, shown and withheld', () {
+      final images = [
+        ToolImage.fromBytes(png)!,
+        WithheldImage.of(ToolImage.fromBytes(jpeg)!),
+      ];
       final back = roundTrip(ToolRan.withImages('shot', images));
       expect(
         back,
@@ -101,7 +108,7 @@ void main() {
       );
     });
 
-    test('with none, encodes as before images existed', () {
+    test('with none, leaves the key out', () {
       expect(
         jsonEncode(const ToolRan('a').toJson()),
         '{"kind":"ran","text":"a"}',
@@ -134,16 +141,31 @@ void main() {
         ],
       );
       final text = request.encode();
-      expect(text, contains('"images":["${base64.encode(png)}"]'));
+      expect(
+        text,
+        contains(
+          '"images":[{"base64":"${base64.encode(png)}","kind":"shown"}]',
+        ),
+      );
       expect(ModelRequest.decode(text).encode(), text);
     });
 
     test('refuses images that are empty, not images, or not canonical', () {
+      final id = ObjectId.of(utf8.encode('x')).hex;
       for (final images in [
-        <String>[],
-        [base64.encode(utf8.encode('plain text'))],
-        [base64.encode(png).replaceAll('=', '')],
-        ['%%%'],
+        <Object>[],
+        [base64.encode(png)],
+        for (final text in [
+          base64.encode(utf8.encode('plain text')),
+          base64.encode(png).replaceAll('=', ''),
+          '%%%',
+        ])
+          {'kind': 'shown', 'base64': text},
+        {'kind': 'withheld', 'id': id.toUpperCase(), 'format': 'image/png'},
+        {'kind': 'withheld', 'id': id, 'format': 'image/svg+xml'},
+        {'kind': 'withheld', 'id': id},
+        {'kind': 'hidden', 'id': id, 'format': 'image/png'},
+        {'kind': 'shown', 'base64': base64.encode(png), 'id': id},
       ]) {
         expect(
           () => ToolResult.fromJson({
@@ -162,10 +184,35 @@ void main() {
         () => ToolResult.fromJson({
           'kind': 'failed',
           'text': 'a',
-          'images': [base64.encode(png)],
+          'images': [ToolImage.fromBytes(png)!.toJson()],
         }),
         throwsFormatException,
       );
+    });
+  });
+
+  group('WithheldImage', () {
+    test('keeps the id and format of the image it stands for', () {
+      final image = ToolImage.fromBytes(png)!;
+      final withheld = WithheldImage.of(image);
+      expect(withheld.id, ObjectId.of(Uint8List.fromList(png)));
+      expect(withheld.id, image.id);
+      expect(withheld.format, ImageFormat.png);
+      expect(withheld, WithheldImage.of(ToolImage.fromBytes(png)!));
+      expect(withheld, isNot(WithheldImage.of(ToolImage.fromBytes(jpeg)!)));
+    });
+
+    test('puts its id and format in the placeholder the model reads', () {
+      final withheld = WithheldImage.of(ToolImage.fromBytes(jpeg)!);
+      expect(withheld.placeholder, contains(withheld.id.hex));
+      expect(withheld.placeholder, contains('image/jpeg'));
+    });
+
+    test('round-trips without its bytes', () {
+      final withheld = WithheldImage.of(ToolImage.fromBytes(webp)!);
+      final json = jsonEncode(withheld.toJson());
+      expect(json, isNot(contains(base64.encode(webp))));
+      expect(ImageInToolResult.fromJson(JsonObject.decode(json)), withheld);
     });
   });
 }

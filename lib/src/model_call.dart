@@ -5,8 +5,8 @@ import 'model_names.dart';
 import 'object_of.dart';
 
 /// One call to the model, as it is sent to a model driver: the
-/// [account] and [model] the airlock decided on, and the [systemPrompt] and
-/// [request] it approved, each the exact bytes, verbatim.
+/// [account] and [model] the flight director decided on, and the
+/// [systemPrompt] and [request] it granted, each the exact bytes, verbatim.
 final class ModelCall {
   const ModelCall({
     required this.account,
