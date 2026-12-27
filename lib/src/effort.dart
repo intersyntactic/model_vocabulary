@@ -64,21 +64,21 @@ final class ModelEfforts {
     'default': ?byDefault?.wire,
   });
 
-  factory ModelEfforts.fromJson(JsonObject j) {
-    return ModelEfforts(
+  factory ModelEfforts.fromJson(JsonObject j) => j.strictly(
+    (r) => ModelEfforts(
       [
-        for (final (i, w) in j.strings('levels').indexed)
+        for (final (i, w) in r.strings('levels').indexed)
           Effort.parse(w) ??
               (throw JsonFieldException.at(
                 j.path.named('levels').element(i),
                 const WantedPhrase('an effort level'),
               )),
       ],
-      byDefault: j.parsedOrNull(
+      byDefault: r.parsedOrNull(
         'default',
         Effort.parse,
         const WantedPhrase('a level'),
       ),
-    );
-  }
+    ),
+  );
 }

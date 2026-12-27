@@ -74,7 +74,7 @@ void main() {
   driver. The driver reports each piece of the output as it streams as a
   **`ModelTextArriving`**, never recorded.
 
-Every `fromJson` is strict: a key it doesn't expect is refused and named.
+Every `fromJson` is strict: a key it doesn't expect is refused.
 - **`Effort`**: how hard a model is asked to work. Open, because providers
   add levels; `Effort.known` holds the ones this code knows, lowest first.
 - **`ModelEfforts`**: the levels one model takes, and the one it works at

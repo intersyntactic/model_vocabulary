@@ -17,6 +17,8 @@
   `{"kind":"shown","base64":…}` or
   `{"kind":"withheld","id":<hex>,"format":<media type>}`.
 - Adds a dependency on `is_content_id` ^0.2.1, not re-exported.
+- **Breaking:** `ModelEfforts.fromJson` is strict, as every other
+  `fromJson` here already was: a key it doesn't expect is refused.
 
 ## 0.10.0
 
