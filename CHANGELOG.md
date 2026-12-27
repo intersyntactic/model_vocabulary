@@ -11,7 +11,7 @@
   empty and never holds half a surrogate pair or a noncharacter.
 - **Deprecated:** `ModelTextArriving`, which those replace.
 - Needs `checked_json` ^0.7.5.
-- Adds dependencies on `is_logbook_vocabulary` ^0.11.0 and
+- Adds dependencies on `is_logbook_vocabulary` ^0.12.0 and
   `is_node_vocabulary` ^0.1.0, neither re-exported.
 
 ## 0.11.0
