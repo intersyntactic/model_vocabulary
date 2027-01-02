@@ -4,8 +4,7 @@ The words a call to a language model is described in: the tools it is
 offered and the calls it proposes, the input items of a request, what it
 outputs and spends, how hard it is asked to work, and why it stopped. No
 provider's JSON, and no `dart:io`. It depends on `checked_json`,
-`is_content_id`, `is_logbook_vocabulary`, `is_account_vocabulary` and
-`is_node_vocabulary`.
+`is_account_vocabulary` and `is_content_id`.
 
 The model only ever *proposes* a call. A driver returns the proposal, and
 the caller runs the action (after the flight director decides) and sends
@@ -73,15 +72,7 @@ void main() {
 - **`ModelCall`**: an account, a model, and the system prompt and request
   the flight director granted, verbatim, as the JSON sent to a model
   driver. The driver reports each piece of the output as it streams as a
-  **`ModelTextArriving`**, never recorded (deprecated: use the next two).
-- **`ModelTextPiece`** and **`ModelTextRetracted`**: the two cases of
-  `ModelTextStreamEntry`, logbook entries a model driver writes while a call
-  is still answering: the text that arrived since the last entry, or the
-  withdrawal of all of the call's text so far. Each names the call's
-  `proposed` and `decision`, the `nonce` of the driver process writing it,
-  and its `seq` among that call's entries under that nonce. A run of a call
-  starts with a retraction at 0, so a piece's `seq` is at least 1. Writing one sends nothing: the flight
-  director decides what goes out, and in what order.
+  **`ModelTextArriving`**, never recorded.
 
 Every `fromJson` is strict: a key it doesn't expect is refused.
 - **`Effort`**: how hard a model is asked to work. Open, because providers
