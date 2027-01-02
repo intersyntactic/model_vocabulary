@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.11.1
+
+- Needs `checked_json` ^0.7.5.
+- Needs `is_account_vocabulary` ^0.3.0, whose `Account` is unchanged.
+
 ## 0.11.0
 
 - **Breaking:** an image in a `ToolRan` is an `ImageInToolResult`, shown

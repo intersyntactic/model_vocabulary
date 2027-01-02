@@ -3,18 +3,25 @@ description: >-
   The words a call to a language model is described in: the tools it is
   offered, the calls it proposes, the input items of a request, what it
   outputs, and why it stopped. No provider's JSON, and no dart:io.
-version: 0.11.0
+version: 0.11.1
 repository: https://github.com/intersyntactic/model_vocabulary
 
 environment:
   sdk: ^3.13.0
 
 dependencies:
-  checked_json: ^0.7.0
-  is_account_vocabulary: ^0.2.0
+  checked_json: ^0.7.5
+  is_account_vocabulary: ^0.3.0
   is_content_id: ^0.2.1
 
 dev_dependencies:
   analyzer: ^14.7.0
   lints: ^6.1.0
   test: ^1.33.0
+
+# Until this version is on pub.dev.
+dependency_overrides:
+  is_account_vocabulary: # 0.3.0
+    git:
+      url: https://github.com/intersyntactic/account_vocabulary
+      ref: 514a5a9876c3a947a39356f54ba69315215de676

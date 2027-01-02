@@ -6,7 +6,7 @@ import 'package:is_model_vocabulary/is_model_vocabulary.dart';
 import 'package:test/test.dart';
 
 void main() {
-  final account = Account.parse('anthropic-api')!;
+  final account = Account.parse('nick-claude-team')!;
   final model = ModelName.parse('claude-opus-5-5')!;
 
   group('ModelName', () {
@@ -27,7 +27,7 @@ void main() {
 
     test('is {account, model}', () {
       expect(jsonDecode(jsonEncode(pair.toJson())), {
-        'account': 'anthropic-api',
+        'account': 'nick-claude-team',
         'model': 'claude-opus-5-5',
       });
     });
@@ -42,9 +42,9 @@ void main() {
     test('refuses a bad name, a missing field or a key it does not expect', () {
       for (final bad in <Object?>[
         {'account': 'Not Valid', 'model': 'claude-opus-5-5'},
-        {'account': 'anthropic-api', 'model': ''},
-        {'account': 'anthropic-api'},
-        {'account': 'anthropic-api', 'model': 'm', 'seat': 'x'},
+        {'account': 'nick-claude-team', 'model': ''},
+        {'account': 'nick-claude-team'},
+        {'account': 'nick-claude-team', 'model': 'm', 'seat': 'x'},
         'not an object',
       ]) {
         expect(
@@ -96,7 +96,7 @@ void main() {
 
     test('is {account, model, systemPrompt, request}', () {
       expect(jsonDecode(jsonEncode(call.toJson())), {
-        'account': 'anthropic-api',
+        'account': 'nick-claude-team',
         'model': 'claude-opus-5-5',
         'systemPrompt': 'be terse',
         'request': request,
@@ -115,12 +115,12 @@ void main() {
         'non-object', () {
       for (final bad in <Object?>[
         {
-          'account': 'anthropic-api',
+          'account': 'nick-claude-team',
           'model': 'claude-opus-5-5',
           'systemPrompt': 'be terse',
         },
         {
-          'account': 'anthropic-api',
+          'account': 'nick-claude-team',
           'model': 'claude-opus-5-5',
           'systemPrompt': 'be terse',
           'request': 'hello',
@@ -141,12 +141,12 @@ void main() {
     test('a refusal inside names the whole path', () {
       for (final (text, path) in [
         (
-          '{"settings":{"account":"anthropic-api","model":""}}',
+          '{"settings":{"account":"nick-claude-team","model":""}}',
           'settings.model',
         ),
         ('{"settings":5}', 'settings'),
         (
-          '{"settings":{"account":"anthropic-api","model":"m","x":1}}',
+          '{"settings":{"account":"nick-claude-team","model":"m","x":1}}',
           'settings',
         ),
       ]) {
@@ -164,7 +164,7 @@ void main() {
 
     test('a well-formed one reads as from a plain map', () {
       final value = JsonObject.decode(
-        '{"settings":{"account":"anthropic-api","model":"claude-opus-5-5"}}',
+        '{"settings":{"account":"nick-claude-team","model":"claude-opus-5-5"}}',
       ).value('settings');
       expect(
         ModelAndAccount.fromJson(value),
